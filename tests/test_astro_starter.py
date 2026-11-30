@@ -428,7 +428,7 @@ class StarterTests(unittest.TestCase):
         require({"astro.config.mjs", "src/config.js", "src/definitions.js", "src/content.config.ts"} <= names, "minimal configuration missing")
         manifest = read_json(ROOT / "source/package.json")
         require(manifest["name"] == "astro-moo-starter" and manifest["private"], "starter identity differs")
-        require(manifest["dependencies"]["@wpmoo/astro"] == "0.1.0", "portable manifest contains local SDK path")
+        require(manifest["dependencies"]["@wpmoo/astro"] == "0.1.1", "portable manifest contains local SDK path")
         require("@wpmoo/astro-theme-starter" not in manifest["dependencies"], "portable theme dependency present")
         require(not (ROOT / "source/package-lock.json").exists(), "portable unpublished template contains local lock")
 

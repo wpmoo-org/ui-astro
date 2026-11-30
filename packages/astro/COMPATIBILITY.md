@@ -1,6 +1,6 @@
 # Compatibility and local certification
 
-`@wpmoo/astro` 0.1.0 is an unpublished MIT package. Its public integration,
+`@wpmoo/astro` 0.1.1 is an unpublished MIT package. Its public integration,
 component, content and theme contracts use exact dependency pins; dated proof
 records identify which archive/version pairs were validated. A broader Astro
 peer range requires new certification and migration evidence before it is

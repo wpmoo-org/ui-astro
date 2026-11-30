@@ -24,7 +24,7 @@ def validate_bridge_matrix(report, evidence):
     result = evidence['result']
     assert list(result['profiles']) == expected
     artifact = request['artifacts']['@wpmoo/astro']
-    assert artifact['manifest']['version'] == '0.1.0'
+    assert artifact['manifest']['version'] == '0.1.1'
     assert len(artifact['files']) == 169
     assert all(re.fullmatch('[0-9a-f]{64}', digest) for digest in artifact['files'].values())
     for name in expected:
@@ -72,7 +72,7 @@ def read_and_validate(root):
 
 class BridgeReaderTests(unittest.TestCase):
     def fixture(self):
-        sdk = dict(manifest={'version':'0.1.0'},sha256='a'*64, files={str(i):'b'*64 for i in range(169)})
+        sdk = dict(manifest={'version':'0.1.1'},sha256='a'*64, files={str(i):'b'*64 for i in range(169)})
         profiles = {name:dict(authored_before={'src/a':'x'},authored_after={'src/a':'x'},steps={step:{'exit_code':0} for step in ('install','check','build')},archive_sha256='a'*64,dist={'index.html':'c'*64}) for name in CONSUMERS}
         report = dict(suite='consumers',native_exit=0,profiles=[{'id':name,'passed':True} for name in CONSUMERS],assertions={'complete':True})
         evidence = {'request':{'artifacts':{'@wpmoo/astro':sdk}},'result':{'profiles':profiles,'incompatible_peer':{'code':'ERESOLVE','exit_code':1}}}
