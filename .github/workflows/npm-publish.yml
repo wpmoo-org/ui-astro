@@ -65,6 +65,9 @@ jobs:
       - name: Check whether npm has registered the SDK
         id: registry
         if: steps.sdk.outputs.release == 'true'
+        env:
+          VERSION: ${{ steps.sdk.outputs.version }}
+          NPM_TAG: ${{ steps.sdk.outputs.npm_tag }}
         run: |
           status="$(curl --silent --show-error --retry 4 \
             --output "$RUNNER_TEMP/npm-package.json" --write-out '%{http_code}' \
@@ -81,7 +84,7 @@ jobs:
                 echo '### First npm publication awaits maintainer setup'
                 echo
                 echo 'After certification passes, download the certified SDK tarball from this run.'
-                echo 'Stage it with `npm stage publish ./wpmoo-astro-<version>.tgz --access public` and approve it with 2FA.'
+                printf 'Stage it with `npm stage publish ./wpmoo-astro-%s.tgz --access public --tag %s` and approve it with 2FA.\n' "$VERSION" "$NPM_TAG"
                 echo 'Configure direct trusted publishing for `wpmoo-org/ui-astro` and `npm-publish.yml`, then dispatch this workflow again from the same tag.'
               } >> "$GITHUB_STEP_SUMMARY"
               ;;
