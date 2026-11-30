@@ -157,10 +157,11 @@ export async function validateMarkdownSource({
         `${collection} ${entry.id} data differs from its current source`,
       );
     }
-    if (
-      typeof entry.body !== "string" ||
-      entry.body !== current.content.trim()
-    ) {
+    // Astro's data store omits `body` when the Markdown file has no content,
+    // so a missing body counts as empty only when the source is empty too.
+    const body =
+      entry.body ?? (current.content.trim() ? undefined : "");
+    if (typeof body !== "string" || body !== current.content.trim()) {
       throw new TypeError(
         `${collection} ${entry.id} body differs from its current source; native glob must retainBody`,
       );
@@ -346,7 +347,34 @@ export async function validateJsonFileSource({
   validateJsonEntries(collection, entries, expected);
 }
 
-export async function runDevContentGate(validate, next) {
-  await validate();
+// The message of the last failure that outlasted the settle window. The same
+// failure on a later request is current content, not a pending reload, so it
+// throws without waiting again.
+let settledFailure;
+
+/**
+ * Validate the current content before a dev request. A save is seen by the
+ * request before the native loader has reloaded the file, so a mismatch is
+ * retried for up to settleMs before it fails the request. A thrown error
+ * puts Astro's dev server into its error state, in which every watched file
+ * change sends the browser a full reload; failing only on content that stays
+ * invalid keeps an ordinary edit to one reload.
+ */
+export async function runDevContentGate(validate, next, { settleMs = 1200, stepMs = 50 } = {}) {
+  const deadline = Date.now() + settleMs;
+  for (;;) {
+    try {
+      await validate();
+      settledFailure = undefined;
+      break;
+    } catch (error) {
+      const message = String(error?.message ?? error);
+      if (message === settledFailure || Date.now() >= deadline) {
+        settledFailure = message;
+        throw error;
+      }
+      await new Promise((resolve) => setTimeout(resolve, stepMs));
+    }
+  }
   return next();
 }

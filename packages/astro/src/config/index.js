@@ -101,13 +101,6 @@ const utilityNames = [
   "mx-auto",
 ];
 const utilities = z.array(z.enum(utilityNames));
-const titleUtilities = utilities.refine(
-  (tokens) =>
-    tokens.every(
-      (token) => !token.startsWith("fw-") || token === "fw-semibold",
-    ),
-  { message: "Published Moo page-title fixes font weight to fw-semibold" },
-);
 const descriptionUtilities = utilities.refine(
   (tokens) =>
     tokens.every(
@@ -180,10 +173,11 @@ const partsSchema = z.strictObject({
   pageHeader: z
     .strictObject({
       alignment: z.enum(["start", "center", "end"]).optional(),
+      cover: z.enum(["before", "after"]).optional(),
       utilities: utilities.optional(),
       breadcrumbUtilities: utilities.optional(),
       breadcrumbLabel: accessibleLabel.optional(),
-      titleUtilities: titleUtilities.optional(),
+      titleUtilities: utilities.optional(),
       descriptionUtilities: descriptionUtilities.optional(),
       descriptionVariant: z.enum(["page-description", "muted"]).optional(),
     })
@@ -229,7 +223,7 @@ const partsSchema = z.strictObject({
 const partDefaults = {
   content: {
     utilities: ["mx-0", "py-4", "py-md-5", "px-3", "px-md-5"],
-    scrollUtilities: ["scroll-fade-y", "no-scrollbar", "scroll-smooth"],
+    scrollUtilities: ["scroll-fade-y", "scroll-smooth"],
   },
   header: {
     utilities: ["bg-body-tertiary"],
@@ -242,10 +236,12 @@ const partDefaults = {
     trigger: { variant: "ghost", size: "icon-sm", icon: "panel-left" },
     toggleLabel: "Toggle sidebar",
     navigationLabel: "Site navigation",
-    skipLabel: "Skip to main content",
+    // No skipLabel default: an unset skipLabel means "host set nothing", and
+    // Layout then picks built-in copy by page lang (see Layout.astro).
   },
   pageHeader: {
     alignment: "start",
+    cover: "after",
     utilities: ["d-flex", "flex-column", "gap-3", "mb-4"],
     breadcrumbUtilities: ["mb-0", "small"],
     breadcrumbLabel: "Breadcrumb",
@@ -325,7 +321,8 @@ export function formatDate(date, options = {}) {
 }
 const sidebarSchema = z
   .strictObject({
-    mode: z.enum(["sidebar", "drawer"]).optional(),
+    mode: z.enum(["sidebar", "drawer", "header"]).optional(),
+    breakpoint: z.enum(["lg", "xl", "xxl"]).optional(),
     side: z.enum(["left", "right"]).optional(),
     variant: z.enum(["sidebar", "floating", "inset"]).optional(),
     collapsible: z.enum(["icon", "offcanvas", "none"]).optional(),
@@ -334,13 +331,15 @@ const sidebarSchema = z
   })
   .superRefine((value, context) => {
     if (
-      value.mode === "drawer" &&
-      Object.keys(value).some((key) => !["mode", "side"].includes(key))
+      ["drawer", "header"].includes(value.mode) &&
+      Object.keys(value).some((key) => !["mode", "side", ...(value.mode === "header" ? ["breakpoint"] : [])].includes(key))
     )
       context.addIssue({
         code: "custom",
-        message: "drawer accepts only mode and side",
+        message: `${value.mode} accepts only mode and side${value.mode === "header" ? " and breakpoint" : ""}`,
       });
+    if (value.mode === "sidebar" && value.breakpoint !== undefined)
+      context.addIssue({ code: "custom", path: ["breakpoint"], message: "breakpoint requires header mode" });
   });
 
 export const contentAsideSchema = z.strictObject({
@@ -361,9 +360,12 @@ const asideDefaults = Object.freeze({
 });
 
 export const layoutSchema = z.strictObject({
-  shellMode: z.enum(["viewport", "contained"]).optional(),
+  shellMode: z.enum(["viewport", "contained", "document"]).optional(),
+  overlayScrollbar: z.boolean().optional(),
   pageWidth: width.optional(),
   headerWidth: width.nullable().optional(),
+  footerWidth: width.nullable().optional(),
+  headerOverlay: z.boolean().optional(),
   theme: z.enum(["light", "dark"]).optional(),
   lang: z.string().trim().min(1).optional(),
   dir: z.enum(["ltr", "rtl"]).optional(),
@@ -410,11 +412,26 @@ const organizationSchema = z.strictObject({
   name: accessibleLabel,
   names: z.record(localeKey, accessibleLabel).optional(),
 });
+// robots.txt Disallow values are host paths written as given: a leading
+// slash, no whitespace or control characters (one line each).
+const robotsPath = z
+  .string()
+  .regex(/^\/[^\s\x00-\x1f\x7f]*$/u, "must be a host path starting with / without whitespace");
 const seoSchema = z.strictObject({
   titleTemplates: templateGroup
     .extend({
       locales: z.record(localeKey, templateGroup).optional(),
     })
+    .optional(),
+  // Build outputs written by the integration at astro:build:done. Both are
+  // on unless set to false; htmlSitemap is the HTML page, which needs sitemap.
+  sitemap: z.boolean().optional(),
+  htmlSitemap: z.boolean().optional(),
+  robots: z
+    .union([
+      z.boolean(),
+      z.strictObject({ disallow: z.array(robotsPath).optional() }),
+    ])
     .optional(),
 });
 const siteSchema = z.strictObject({
@@ -438,8 +455,11 @@ const sidebarDefaults = Object.freeze({
 });
 const builtIn = Object.freeze({
   shellMode: "viewport",
+  overlayScrollbar: true,
   pageWidth: "xl",
   headerWidth: "fluid",
+  footerWidth: null,
+  headerOverlay: false,
   theme: "light",
   lang: "en",
   dir: "ltr",
@@ -502,14 +522,16 @@ function mergeLayout(...layers) {
           const mode = value.mode ?? sidebar.mode ?? "sidebar";
           if (value.mode && mode !== (sidebar.mode ?? "sidebar"))
             sidebar =
-              mode === "drawer"
-                ? { mode, side: "left" }
+              mode === "drawer" || mode === "header"
+                ? { mode, side: "left", ...(mode === "header" ? { breakpoint: "xl" } : {}) }
                 : { ...sidebarDefaults, mode };
           if (
-            mode === "drawer" &&
-            Object.keys(value).some((key) => !["mode", "side"].includes(key))
+            ["drawer", "header"].includes(mode) &&
+            Object.keys(value).some((key) => !["mode", "side", ...(mode === "header" ? ["breakpoint"] : [])].includes(key))
           )
-            throw new TypeError("sidebar drawer accepts only mode and side");
+            throw new TypeError(`sidebar ${mode} accepts only mode and side${mode === "header" ? " and breakpoint" : ""}`);
+          if (mode !== "header" && value.breakpoint !== undefined)
+            throw new TypeError("sidebar breakpoint requires header mode");
           for (const [field, option] of Object.entries(value)) {
             if (option !== undefined) sidebar[field] = option;
           }
@@ -530,6 +552,10 @@ function mergeLayout(...layers) {
       else output[key] = value;
     }
   }
+  if (output.headerOverlay && output.shellMode !== "document")
+    throw new TypeError("headerOverlay requires shellMode document");
+  if (output.shellMode === "document" && output.sidebar && (output.sidebar.mode ?? "sidebar") === "sidebar")
+    throw new TypeError("shellMode document requires sidebar mode header or drawer, or no sidebar");
   parse(partsSchema, parts, "parts");
   output.parts = parts;
   return freezeLayout(output);

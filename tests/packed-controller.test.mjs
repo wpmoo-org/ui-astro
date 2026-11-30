@@ -44,7 +44,7 @@ test("the controller rechecks immutable retained archives after execution", asyn
   const original = Buffer.from("Packed immutable bytes");
   const artifacts = {
     "@wpmoo/astro": {
-      filename: "wpmoo-astro-0.1.0.tgz",
+      filename: "wpmoo-astro-0.1.1.tgz",
       sha256: createHash("sha256").update(original).digest("hex"),
     },
   };
@@ -97,10 +97,10 @@ test("prepared consumers allow only the retained tarballs and their exact peer c
   const packageManifest = await read("../packages/astro/package.json");
   const manifest = await read("../apps/consumer/package.json");
   const lock = await read("../apps/consumer/package-lock.json");
-  const core = await read("../packages/astro/contracts/ui-1.3.0-package.json");
+  const core = await read("../packages/astro/contracts/ui-2.3.0-package.json");
   const artifacts = {
     "@wpmoo/astro": {
-      filename: "wpmoo-astro-0.1.0.tgz",
+      filename: "wpmoo-astro-0.1.1.tgz",
       manifest: packageManifest,
       integrity: lock.packages["node_modules/@wpmoo/astro"].integrity,
     },

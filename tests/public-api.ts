@@ -277,7 +277,29 @@ export const invalidSeoTemplates = defineSite({
   seo: { titleTemplates: { types: { post: { loop: "{title}" } } } },
 });
 // @ts-expect-error Resolved publisher data is immutable.
-seoMetadata!.jsonLd.publisher!.name = "Changed";
+seoMetadata!.jsonLd!.publisher!.name = "Changed";
+export const noindexSeoRoute: SeoRoute = { ...seoRoute, noindex: true };
+export const seoRobots: "noindex, follow" | undefined = resolveSeoMetadata(
+  seoSite,
+  noindexSeoRoute,
+)?.robots;
+export const invalidNoindexSeoRoute: SeoRoute = {
+  ...seoRoute,
+  // @ts-expect-error noindex is a boolean, not a robots string.
+  noindex: "noindex",
+};
+export const sitemapSite = defineSite({
+  seo: { sitemap: false, htmlSitemap: false, robots: { disallow: ["/intern/"] } },
+});
+export const robotsOffSite = defineSite({ seo: { robots: false } });
+export const invalidSitemapSite = defineSite({
+  // @ts-expect-error sitemap is a boolean switch.
+  seo: { sitemap: "off" },
+});
+export const invalidRobotsSite = defineSite({
+  // @ts-expect-error robots takes only disallow paths.
+  seo: { robots: { allow: ["/"] } },
+});
 
 import {
   getLocaleHref,
@@ -364,6 +386,16 @@ void errorOptions.homeHref;
 errorOptions.title = "Changed";
 // @ts-expect-error Locale recovery links are returned immutable.
 errorOptions.languageLinks.push({ locale: "fr", href: "/fr" });
+
+import { getSitemapOptions, type SitemapOptions } from "@wpmoo/astro/sitemap";
+import SitemapContent from "@wpmoo/astro/blocks/SitemapContent.astro";
+const sitemapOptions: SitemapOptions = getSitemapOptions("de");
+moo({ sitemap: { routeOwner: "host", messages: { de: { title: "Seitenübersicht" } } } });
+void [sitemapOptions.copy.title, sitemapOptions.href, sitemapOptions.options.parts, sitemapOptions.languageLinks, SitemapContent];
+// @ts-expect-error The sitemap page owner is "plugin" or "host".
+moo({ sitemap: { routeOwner: "theme" } });
+// @ts-expect-error Sitemap copy is returned immutable.
+sitemapOptions.copy.title = "Changed";
 
 export const presentationSite = defineSite({
   presentation: {

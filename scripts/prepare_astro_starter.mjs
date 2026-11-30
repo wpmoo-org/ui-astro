@@ -158,8 +158,8 @@ export async function prepareAstroStarter({
   );
   assert.equal(
     manifest.dependencies?.["@wpmoo/astro"],
-    "0.1.0",
-    "portable SDK dependency must be 0.1.0",
+    "0.1.1",
+    "portable SDK dependency must be 0.1.1",
   );
   assert.ok(
     !manifest.dependencies?.["@wpmoo/astro-theme-starter"],
@@ -173,7 +173,7 @@ export async function prepareAstroStarter({
   );
   assert.equal(
     sdk.manifest.version,
-    "0.1.0",
+    "0.1.1",
     "SDK version differs from the selected dependency",
   );
   assert.ok(sdk.filename.endsWith(".tgz"), "SDK tarball filename required");

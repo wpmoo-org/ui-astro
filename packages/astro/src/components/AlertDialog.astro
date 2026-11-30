@@ -66,5 +66,7 @@ const {
       </span>
     ) : null
   }
+  {Astro.slots.has("header") ? <slot name="header" slot="header" /> : null}
   <slot />
+  {Astro.slots.has("footer") ? <slot name="footer" slot="footer" /> : null}
 </Dialog>

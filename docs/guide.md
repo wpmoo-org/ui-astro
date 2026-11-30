@@ -24,7 +24,7 @@ For a short overview, see the [README](../README.md).
 - [Direct Moo Astro Starter](#direct-moo-astro-starter)
 - [Theme and plugin upgrades](#upgrade-a-theme-or-plugin)
 
-`@wpmoo/astro` composes Astro pages from the published `@wpmoo/ui@1.3.0` CSS, state script, and ESM components. Its package has 47 public component wrappers, a primitive Layout and a complete SiteLayout, four shared includes, three generic views, pure configuration and plugin-descriptor entrypoints, Page/Post descriptors, schemas, native queries and specialized views, and three CSS/runtime entrypoints. The demonstration routes stay in this repository and are not packed.
+`@wpmoo/astro` composes Astro pages from the published `@wpmoo/ui@2.3.0` CSS, state script, and ESM components. Its package has 47 public component wrappers, a primitive Layout and a complete SiteLayout, four shared includes, three generic views, pure configuration and plugin-descriptor entrypoints, Page/Post descriptors, schemas, native queries and specialized views, and three CSS/runtime entrypoints. The demonstration routes stay in this repository and are not packed.
 
 `@wpmoo/astro` is licensed under the [MIT license](../packages/astro/LICENSE). It is the reusable foundation for independently licensed themes and extensions. The package remains marked `private` until a separate release decision. Third-party dependencies, including `@wpmoo/ui`, retain their own licenses.
 
@@ -66,6 +66,14 @@ own localized submenu and single entries show only assigned terms.
 ThemeToggle precedes LanguageSwitcher. Explicit `sidebar: null` still
 removes the sidebar for the relevant page. All rendering uses existing Moo
 parts and Bootstrap utilities, with no added theme stylesheet.
+
+Site navigation lists every published page by default
+(`pageNavigation: "all"`), followed by plugin navigation items.
+`pageNavigation: "ordered"` lists only pages with a `navOrder`, so legal or
+utility pages can stay out of the menu. A plugin navigation item may set a
+nonnegative integer `order`; it is then sorted together with page `navOrder`
+values. Items without an order keep their existing sequence after ordered
+ones, so sites that set neither option are unchanged.
 
 Common labels are `site`, `pages`, `taxonomies`, `language`,
 `selectLanguage`, `lightMode` and `darkMode`. English/German defaults
@@ -222,6 +230,233 @@ embedded owners persist only with an explicit `data-moo-theme-key`.
 Denied storage still allows an in-page change. The block adds no stylesheet
 and never places theme state on `html` or `body`.
 
+### Video dialog
+
+```astro
+---
+import VideoDialog from "@wpmoo/astro/blocks/VideoDialog.astro";
+import VideoPlay from "@wpmoo/astro/blocks/VideoPlay.astro";
+---
+
+<VideoPlay dialogId="film" ariaLabel="Watch the film" class="d-none d-lg-inline-flex" />
+<VideoPlay dialogId="film" label="Watch the film" class="d-lg-none" />
+<VideoDialog id="film" title="Our film" src="https://www.youtube-nocookie.com/embed/M7lc1UVf-VE" />
+```
+
+The Astro side of the Core "Video Dialog" block: Button and Dialog markup with
+Bootstrap utilities. `VideoPlay` without `label` is the round button in a
+translucent ring; with `label` it is a compact pill for narrow screens.
+`iconClass` (default `text-primary`) colours the triangle. The ring uses the
+Core `animate-breathe` utility, which runs only for visitors who allow motion.
+
+`VideoDialog` keeps the address in `data-video-src`: the frame loads only when
+the dialog is shown and is unloaded when it hides, which also stops playback.
+`src` must be an absolute https address; prefer privacy-enhanced hosts such as
+`www.youtube-nocookie.com`. Dialog gains `bodyClass`, as Core's
+`dialog_body(extra_class)`, so the video can sit edge to edge.
+
+### Carousel
+
+```astro
+---
+import Carousel from "@wpmoo/astro/blocks/Carousel.astro";
+import pupils from "../assets/pupils.jpg";
+import garden from "../assets/garden.jpg";
+---
+
+<Carousel
+  id="campus-hero"
+  label="Schulleben"
+  slides={[
+    { image: pupils, alt: "Kinder lesen gemeinsam", caption: "Gemeinsam lernen." },
+    { image: garden, alt: "Schulgarten im Frühling", caption: "Draußen entdecken." },
+  ]}
+  labels={{ previous: "Vorheriges Bild", next: "Nächstes Bild", slide: "Bild {current} von {total}" }}
+/>
+```
+
+A slide sequence on Bootstrap's native Carousel, whose styles ship in the
+Core stylesheet. `slides` are `{ image, alt, caption?, width?, height? }`:
+`image` is an `ImageMetadata`, which `astro:assets` resizes into a `srcset`,
+or a string address used as given, which then needs `width` and `height`.
+`id` and the translated accessible `label` are required.
+
+- By default it never cycles on its own (`data-bs-ride="false"`,
+  `data-bs-interval="false"`). Visitors move with the outline Previous and
+  Next Buttons, the Bootstrap indicators on the photo's lower edge, arrow
+  keys while a control has focus, or a swipe. The block starts its Carousel
+  when the page loads, so keys and swipe work before the first click.
+- `autoplay`: milliseconds between slides (at least 1000; `0`, the default,
+  is off), for example `autoplay={6000}` beside a fixed hero text. The block
+  then shows a Pause Button between Previous and Next, which turns into
+  Play. The cycle holds while the pointer is over the carousel, stops when
+  the visitor navigates (a Button, a key, a swipe) or keyboard focus enters
+  it, until Play is pressed, and does not start for visitors who ask for
+  reduced motion. `pauseControl={false}` drops the Pause/Play Button; then
+  that navigation is the only way to stop the cycle, which falls short of
+  an explicit pause control (WCAG 2.2.2), so use it only where that trade
+  is accepted. While it cycles the live region is
+  off, so screen readers are not interrupted by each slide.
+- The caption is plain text below the photo, not over it, and changes with
+  the slide in a polite live region. Without captions the slides themselves
+  are the live region. A single slide shows no controls.
+- The first photo loads eagerly with `fetchpriority="high"`, so the block can
+  be a page hero; the others load lazily, each together with its neighbours
+  just before it comes into view.
+- `controls`: `below` (default; outline Buttons beside the caption) or
+  `inside` (round light Buttons together in the photo's lower end corner,
+  the right in a left-to-right page). `indicators`: `false` hides
+  Bootstrap's indicator bars; keep them off with `inside` on a narrow photo
+  so the two do not meet.
+- `controlSize`: `default` (Moo's icon Button) or `lg` (its large icon
+  size), a bigger touch target, for example on a phone hero.
+- `ratio`: `16x9` (default), `21x9`, `3x2`, `4x3` or `1x1`, or the portrait
+  frames `4x5` and `3x4`, which Core has no class for and which use
+  Bootstrap's documented `--bs-aspect-ratio` on the `.ratio` frame; photos
+  are cropped to fill the frame. `transition`: `fade` (default, the same in both
+  directions) or `slide`. `sizes`: the photos' `sizes` when the block is
+  narrower than the viewport (default `100vw`). `dir`: pass the Layout's
+  `rtl` so the chevrons point the right way. `labels`: `previous`, `next` and
+  `slide` (`"Slide {current} of {total}"`, the name of each slide and its
+  indicator), `play` and `pause`; English defaults. `class`: utility classes on the carousel.
+- Bootstrap's transitions stop for visitors who ask for reduced motion, and
+  its keyboard handling follows the document direction. The indicators are
+  white over the photo in both colour modes; Core has no indicator colour
+  for a page background, so they stay on the photo.
+
+The block adds no stylesheet. The repository-only `/preview/blocks/carousel`
+example shows a two-column hero whose `4x5` portrait photo cycles on its
+own with Previous, Pause and Next in the photo's corner and no indicators, a wide carousel with captions, a German `21x9` slide sequence and a
+single slide.
+
+### Image gallery
+
+```astro
+---
+import { getEntry } from "astro:content";
+import ImageGallery from "@wpmoo/astro/blocks/ImageGallery.astro";
+
+const post = await getEntry("posts", "sports-day");
+const { gallery } = post.data; // gallery: { layout, limit, images: [{ src: image(), alt }] }
+---
+
+<ImageGallery
+  id="sports-day-photos"
+  images={gallery.images}
+  layout={gallery.layout ?? "justified"}
+  limit={gallery.limit ?? 9}
+  labels={{
+    title: "Fotos",
+    strip: "Fotos, seitlich scrollen",
+    close: "Schließen",
+    previous: "Zurück",
+    next: "Weiter",
+    play: "Diashow starten",
+    pause: "Diashow anhalten",
+    progress: "Zeit bis zum nächsten Foto",
+    fullscreen: "Vollbild",
+    exitFullscreen: "Vollbild beenden",
+    counter: "{current} von {total}",
+    photo: "Foto {current} von {total}",
+    showAll: "Alle {total} Fotos anzeigen",
+  }}
+/>
+```
+
+The Astro side of the Core "Image Gallery" block. `images` are
+`{ src, alt, width?, height?, caption?, credit? }`: `src` is an
+`ImageMetadata` (an imported file or a content-collection `image()`), which
+`astro:assets` resizes into a thumbnail `srcset` for the layout and a large
+`srcset` for the lightbox, or a string address used as given, which then
+needs `width` and `height`. `caption` titles the photo in the lightbox
+(default `alt`) and `credit` adds a muted line under it. A photo with empty
+`alt` names its link and lightbox title by its place, through
+`labels.photo` ("Photo {current} of {total}", German "Foto {current} von
+{total}").
+
+- `layout`: `grid` (default; equal tiles cropped to `ratio` `1x1`, `4x3` or
+  `3x2`), `justified` (rows of one height, uncropped, in reading order; the
+  last row keeps its natural size), `masonry` (uncropped columns; the
+  lightbox still follows the list order) or `featured` (the first photo
+  large, the rest as tiles) or `strip` (one row at the photos' own shape and
+  one height that scrolls sideways with a gentle snap; the next photo always
+  peeks in, the row is one named focusable region, and `limit` does not
+  apply). `stripUntil` (`sm` to `xxl`) keeps the strip below that breakpoint
+  and justified rows from it up; `stripBleed` runs the strip to the screen
+  edges through the content gutter (`--moo-gallery-strip-bleed`).
+- `transition`: `fade` (default; a cross-fade through the stage colour) or
+  `slide`.
+- `sizes`: the thumbnails' `sizes` attribute when the gallery sits in a
+  narrower column than the viewport, for example
+  `"(min-width: 992px) 22vw, 50vw"`; by default it follows the columns over
+  the full viewport.
+- `columns`: tiles or masonry columns per breakpoint, 1 to 4, for example
+  `{ xs: 2, md: 3 }` (default). `gap`: spacer 0 to 5 (default 2).
+- `limit`: thumbnails shown before a "show all" button that opens the
+  lightbox (default 9); `"all"` shows every thumbnail.
+- `labels`: every visible and accessible text; English defaults.
+
+Every thumbnail links to its large image, so the gallery works without
+JavaScript. With JavaScript the lightbox, a Dialog in the page colour mode
+that fills the screen below the `lg` breakpoint, opens at the clicked photo
+with a counter, ghost full-screen and close buttons, the caption and credit,
+Previous, Next, arrow keys and swipe, and a slideshow whose faint Progress
+line runs along the stage's bottom edge (`--moo-gallery-progress-height`,
+`--moo-gallery-progress-opacity`). Only the current photo and its neighbours load, and none
+before the lightbox opens.
+
+The lightbox behaviour is the Core public module
+`@wpmoo/ui/image-gallery.js`, imported through a typed re-export because
+Core ships no type declarations, and the gallery rules (`.ratio-3x2`,
+`.columns-*`, `.gallery-justified`, `.gallery-stage`, `.gallery-strip*`,
+`.gallery-progress`) come from the Core stylesheet; the SDK keeps no copy
+of either. Core scopes the `.gallery-*` rules to the `.moo-ui` document
+owner, which `Layout` and `SiteLayout` provide. Dialog gains `fullscreenDown` and a `content` slot that lays out the
+whole dialog, as Core's `dialog()` caller. The Layout moves a dialog that
+opens inside the page content, and its backdrop, to the document owner, so
+the scroll-fade mask of `main` cannot keep it under the backdrop.
+
+### Term links
+
+```js
+moo({
+  site,
+  plugins,
+  termLinks: [
+    {
+      terms: ["Leibniz-Zentrum Allgemeine Sprachwissenschaft", "ZAS"],
+      href: "/partners/leibniz-zas/",
+      source: new URL("./src/content/partners/leibniz-zas.md", import.meta.url),
+    },
+    {
+      terms: ["Grundschule"],
+      href: "/de/grundschule/",
+      include: ["src/content/**/de/**"],
+    },
+  ],
+});
+```
+
+`termLinks` turns the first mention of a named thing in Markdown content into
+a link to its page, for partners, schools or programmes that many texts
+mention. Each entry lists its spellings as whole-word, case-sensitive
+`terms`; only the earliest of them is linked, once per document, and a
+longer term wins where two start at the same place. Headings, code, images,
+raw HTML and existing links are left alone, and the document named by
+`source` (a file URL or a path relative to the project root) never links to
+itself. A target the document already links by hand anywhere in its Markdown,
+as a link, reference definition, bare address or raw HTML `href`, is not
+linked again; the comparison ignores the query, fragment and trailing slash,
+and reads an address on the configured `site` as its path. `include` limits an
+entry to documents whose root-relative path matches one of its globs (`**`
+spans folders, `*` and `?` stay within one), for example one language folder;
+a document without a path is then left out. `href` must be a site path or an
+https address; a term may belong to only one entry. The option joins the configured Markdown processor, as an
+mdast plugin for Sätteri (Astro's default) or a remark plugin for
+`unified()`, so it applies to content collections and Markdown pages alike;
+another processor fails with a clear error, and plain frontmatter fields stay
+text.
+
 ## Content placements, drawer and aside
 
 Declare a reusable block once in the integration, then select where it appears.
@@ -268,11 +503,32 @@ moo({
 ```
 
 The app Sidebar remains the default when `sidebar` has no `mode`.
-`mode: "drawer"` uses the existing Sheet/Offcanvas navigation, opened by the
+`mode: "drawer"` uses the public Sidebar with native Offcanvas navigation, opened by the
 header toggle. Drawer input accepts only `mode` and physical `side`; app-only
 rail, collapsible and default-open settings do not carry across mode changes.
 `sidebar: null` removes either navigation presentation. Header controls and
 the content aside remain available.
+
+`sidebar: { mode: "header", breakpoint: "xl" }` selects horizontal Header
+navigation above the configured Bootstrap breakpoint and the same Sidebar
+drawer below it. `breakpoint` accepts `lg`, `xl` (default), or `xxl`; drawer
+`side` configures the LTR edge and mirrors in RTL for this mode. Both views use the same prepared navigation groups,
+localized labels, canonical links and active-page state. The Header composes
+public Navigation and DropdownMenu components without custom CSS; Button is
+reserved for actual controls such as opening the mobile drawer.
+If the selected Header rail is too narrow for its actual brand/menu/controls,
+it keeps the drawer trigger instead of clipping or truncating menu links.
+Resizing an open mobile drawer into a fitting desktop Header closes the native
+Offcanvas and moves focus to the brand. Existing app Sidebar, always-drawer and
+`sidebar: null` choices remain unchanged; content aside/TOC is independent.
+
+Header page items and the brand are native anchors, without `role="button"` or
+Button press motion. `Navigation style="navbar"` uses Bootstrap's shipped text
+navigation colors: quieter at rest and more prominent on hover/focus. Addressless
+submenu groups remain native buttons using DropdownMenu's
+`triggerPresentation="nav-link"`, so keyboard opening/closing still works, but
+they use the same unboxed text presentation and have no Button press motion.
+Other DropdownMenu callers retain the default Button trigger presentation.
 
 ### Native reusable content
 
@@ -363,6 +619,13 @@ native headings from the current entry, in authored order; its default depths
 are h2/h3. Layout initializes the shared Core tracker; there is no extra heading
 scanner. Entries without matching headings emit no TOC.
 
+Single and Archive content columns share the available rail's logical start
+edge, including when no aside is rendered (left in LTR, right in RTL). The
+responsive reading width is unchanged; a missing TOC does not silently center
+the Single column or reserve an empty aside. The application navigation drawer,
+content aside and heading-text alignment are independent preferences. The
+intentional centered404 recovery view remains separate.
+
 Each default aside placement is rendered in its own `section.aside-section`.
 An inner Bootstrap flex column spaces these sections with `gap-5`; set
 `defaults.aside.gap: 2` for `gap-2`, or override `aside.gap` for a content type,
@@ -370,18 +633,32 @@ view or entry. Empty blocks emit no section. The desktop TOC's entire section
 is hidden on narrow screens, so it leaves no gap before the remaining blocks.
 An explicit custom `aside` slot retains ownership of its section markup.
 
+With the default `stack-after` policy, the compact TOC is a Header-owned reading
+bar below the aside breakpoint, following Core1.4.0's catalog recipe. It starts
+hidden and inert, fades in after the reader scrolls into the content, and hides
+again near the top. It stays in the Header's normal layout flow, below the main
+controls: Header height includes the bar and main begins beneath it. The main
+scroll-fade remains visible at its own top edge rather than being covered by an
+overlay. Above the selected breakpoint the normal aside
+list remains authoritative. Compact triggers use the public ghost button and
+Bootstrap background utilities; no theme-specific CSS is required. Section
+navigation uses the actual main scroll boundary, with Core's activation offset
+remaining zero because there is no overlay. It preserves
+native fragments, keyboard selection and responsive changes. The Header still
+contains no content breadcrumb.
+
 The default main scroll container includes Core's `scroll-smooth` utility.
 TOC clicks keep native fragments and browser history, with immediate scrolling
 when the visitor prefers reduced motion. To disable animation for a project,
-set `parts.content.scrollUtilities` to `['scroll-fade-y', 'no-scrollbar']`.
+set `parts.content.scrollUtilities` to `['scroll-fade-y']`.
 
 For a custom theme, `layouts/ContentFrame.astro` supplies this frame around its
 default and `aside` slots; pure `blocks/TableOfContents.astro` accepts native
 `headings`, optional `depths` and a translated `label`.
 
 The accepted starter foundation has compiled regression checks for matching
-`container-xl` regions, separate drawer taxonomy groups, and the native TOC
-disclosure before the content. Run against a built, directly consuming starter:
+`container-xl` regions, separate drawer taxonomy groups, and Header-owned compact
+TOC markup. Run against a built, directly consuming starter:
 
 ```sh
 python3 tests/test_placements_acceptance.py /absolute/starter/dist
@@ -415,17 +692,35 @@ After the adapter is published, install it in an Astro application:
 npm install @wpmoo/astro astro@7.3.8
 ```
 
-The current `0.1.0` candidate is unpublished. To evaluate it now, install a
+The current `0.1.1` candidate is unpublished. To evaluate it now, install a
 reviewed local archive instead of assuming that npm serves this candidate:
 
 ```bash
-npm install /absolute/path/wpmoo-astro-0.1.0.tgz astro@7.3.8
+npm install /absolute/path/wpmoo-astro-0.1.1.tgz astro@7.3.8
 ```
 
 Use a separate application and its own committed lockfile. No demo content,
 host content config, host pages or CMS is installed with the package.
 
-The package pins `@wpmoo/ui` to `1.3.0` and Bootstrap to `5.3.8`. The application supplies the certified `astro@7.3.8` peer; the adapter's development checks use that same version. MDX is an explicit host opt-in and is absent from the MD-only consumer. Layout imports the canonical Moo CSS and places the published state script at the document owner and Sidebar wrapper before their visible branches render. Astro owns routes, page content, and host state.
+The package pins `@wpmoo/ui` to `2.3.0` and Bootstrap to `5.3.8`. Chart.js is an optional peer: hosts that render `Chart` install `chart.js` (`>=4.6.1 <5`) themselves, and other hosts never load it. The application supplies the certified `astro@7.3.8` peer; the adapter's development checks use that same version. MDX is an explicit host opt-in and is absent from the MD-only consumer. Layout imports the canonical Moo CSS and places the published state script at the document owner and Sidebar wrapper before their visible branches render. Astro owns routes, page content, and host state.
+
+Core's auto-hiding `OverlayScrollbar` is enabled by default. Set
+`defaults: { overlayScrollbar: false }` in `defineSite` to disable that control.
+The main-content scroll root then uses its native scrollbar. Locale, type,
+Single/Archive and entry options can override
+the same boolean; primitive Layout also accepts `overlayScrollbar={false}`.
+The adapter selects the actual main/document scroll owner on responsive changes
+and disposes the Core instance before Astro page swaps. It adds no custom CSS
+and retains Core's keyboard, forced-colors, print and horizontal-overflow fallback.
+Default content scroll utilities are `['scroll-fade-y', 'scroll-smooth']`;
+an explicitly configured `no-scrollbar` remains an independent opt-in.
+
+Known Core1.4.3 intake limitation, retained in1.5.0: the published state script independently
+hides the document-native scrollbar. When a narrow `contained` layout scrolls
+the document rather than main, `overlayScrollbar: false` removes the overlay
+control but does not restore the document-native indicator. Scrolling still
+works. Restoring the previous native-indicator opt-out requires a shared Core
+contract decision; no Astro-only workaround is included in this candidate.
 
 Local checks use the approved exact development pins `@astrojs/check@0.9.10` and `typescript@6.0.3`. Run `npm run check` for the real Astro checker and `npm run build` for compilation. Each independent consumer has its own strict TypeScript configuration and checks its public imports before building. The local `@astrojs/mdx@8.0.3` development pin prepares the separate MDX certification; it is not installed by consumers of this package.
 
@@ -461,9 +756,9 @@ const groups = [
 </Layout>
 ```
 
-Omit `sidebar` and the Sidebar slot for a page without a Sidebar. When `sidebar` is present, the slot is required and its `id` must match `sidebarId`. Layout supports the registered `shellMode`, `pageWidth`, `headerWidth`, `theme`, and `dir` values. Use its `header` and `footer` slots for page regions. `Sidebar` contributes the direct `<aside>` branch, while Layout supplies the app wrapper, Page rail, trigger, and initialization.
+Omit `sidebar` and the Sidebar slot for a page without a Sidebar. When `sidebar` is present, the slot is required and its `id` must match `sidebarId`. Layout supports the registered `shellMode`, `pageWidth`, `headerWidth`, `footerWidth`, `theme`, and `dir` values. `headerOverlay: true` (document shell mode only, usually as a page option for a home route) renders the header as a transparent dark Moo owner over the first section, so a full-bleed hero starts at the top edge; the theme's first section must leave room for the header. `footerWidth` defaults to `null`, which follows `pageWidth`; a theme may select `'fluid'` or another registered width. `header.before`/`header.after` placements render inside the header container and `footer.before`/`footer.after` placements inside the footer container; an empty location renders no wrapper. `shellMode: 'document'` is for websites: the document scrolls, `main` does not, and the footer follows the content (Core `docs/contracts/DOCUMENT_SHELL.md`). It requires header or drawer navigation, or none; an app Sidebar is rejected. In this mode Layout omits `content.scrollUtilities`, because `main` is not a scroll container. It also centers the content rail by rendering the default `mx-0` content utility as `mx-auto`, and gives the header and footer containers the content rail's horizontal `px-*` utilities so their text aligns with the content. It needs a Core release that includes the mode; until then a theme must carry the same two Core rules. Use its `header` and `footer` slots for page regions. SiteLayout also accepts a `footer` slot: when a theme supplies it, the slot replaces the SDK footer content inside the `<footer>` landmark, without the brand link, footer utilities or container, so a theme can render a full-width footer; `footer.before`/`footer.after` placements still render around it. A `head` slot, also forwarded by SiteLayout, appends theme markup to `<head>` after the SDK metadata, for example Astro's `<Font cssVariable="…" preload />` so self-hosted fonts preload with size-matched fallbacks. `Sidebar` contributes the direct `<aside>` branch, while Layout supplies the app wrapper, Page rail, trigger, and initialization.
 
-Layout also supplies a Moo Button link to `#main-content`, hidden until keyboard focus by Bootstrap's registered `visually-hidden-focusable` helper. Its nonempty `skipText` defaults to `"Skip to main content"`; a multilingual theme supplies translated text through this prop. The link provides direct keyboard access to the main region and preserves Bootstrap's reverse-Tab loop when a mobile Sidebar is open.
+Layout also supplies a Moo Button link to `#main-content`, hidden until keyboard focus by Bootstrap's registered `visually-hidden-focusable` helper. Its nonempty `skipText` resolves in this order: the `skipText` prop, then a host `parts.header.skipLabel` (page, type, `site.locales[locale]`, `site.defaults`), then built-in copy chosen by the page `lang` on its primary subtag: `en` "Skip to main content", `de` "Zum Hauptinhalt springen" (so `de-DE` is German); any other language falls back to English. The resolved `parts.header.skipLabel` is absent unless the host set it, so an explicit English host value still stays English on German pages. The link provides direct keyboard access to the main region and preserves Bootstrap's reverse-Tab loop when a mobile Sidebar is open.
 
 RC9 forced the `contained` Sidebar into document flow below 992 px. That rejected long-navigation result remains historical evidence. The RC10 artifact removes the Core override; the adapter consumes its published CSS and Sidebar runtime directly, without a local CSS override or replacement controller. The current mobile behavior is verified separately from desktop containment.
 
@@ -609,18 +904,19 @@ Layout applies `parts.content.utilities` exactly once, on the existing `data-pag
 
 | Part             | Options and fallback                                                                                                                                                                                                                                 |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `content`        | `utilities: ['mx-0', 'py-4', 'py-md-5', 'px-3', 'px-md-5']`; `scrollUtilities: ['scroll-fade-y', 'no-scrollbar', 'scroll-smooth']` on the existing main owner                                                                                                         |
+| `content`        | `utilities: ['mx-0', 'py-4', 'py-md-5', 'px-3', 'px-md-5']`; `scrollUtilities: ['scroll-fade-y', 'scroll-smooth']` on the existing main owner                                                                                                         |
 | `header`         | Region `utilities: ['bg-body-tertiary']`; `contentUtilities: ['d-flex', 'align-items-center', 'gap-2', 'py-2']` |
 | `header.trigger` | Published Button `variant: 'ghost'`, `size: 'icon-sm'`, `icon: 'panel-left'`                                                                                                                                                                         |
-| `header` copy    | `toggleLabel`, `navigationLabel`, `skipLabel`; English fallback, explicit host translations |
+| `header` copy    | `toggleLabel`, `navigationLabel`: English fallback; `skipLabel`: no resolved default, Layout uses built-in `en`/`de` copy by page `lang` (English for other languages); explicit host translations win |
 | `pageHeader`     | `utilities: ['d-flex', 'flex-column', 'gap-3', 'mb-4']`; `titleUtilities: ['mb-0']`; `descriptionUtilities: []`; `descriptionVariant: 'page-description'` or `'muted'`                                                                               |
 | `pageHeader` alignment | `alignment: 'start'` (default), `'center'` or `'end'`; inherited through all existing preference layers |
+| `pageHeader` cover | `cover: 'after'` (default) or `'before'`: where Single renders an entry's cover image relative to its page header |
 | `pageHeader` breadcrumb | `breadcrumbUtilities: ['mb-0', 'small']`; accessible `breadcrumbLabel: 'Breadcrumb'`, with explicit host translations |
 | `loop`           | `utilities: ['list-unstyled', 'mb-0']`; `itemUtilities: ['d-flex', 'flex-column', 'gap-2', 'py-4', 'border-bottom']`; `titleUtilities: ['mb-0']`; `descriptionUtilities: ['text-body-secondary', 'mb-0']`; `emptyUtilities: ['text-body-secondary']` |
 | `loop` display   | `titleVariant: 'section-title'` or `'subsection-title'`; `dateStyle: 'iso'` (default), `'short'`, `'medium'`, `'long'`, `'full'`; `emptyText`, `pageEmptyText`, `postEmptyText`, `pageTitle`, `postTitle`                                            |
 | `footer`         | `utilities: ['border-top', 'py-3', 'small', 'text-body-secondary']` on the existing region; `linkUtilities: ['text-body-secondary', 'text-decoration-none']` on its fallback link                                                                    |
 
-The public `UtilityToken` type enumerates registered spacing (0–5 and responsive breakpoints), display/flex/alignment, text/background/link color, weight, border and rounded helpers. Custom classes, CSS values, HTML and file paths are rejected. PageHeader has narrower typed bounds because published Moo Typography owns some styles: `page-title` fixes `fw-semibold`; both description variants fix `text-body-secondary`; `page-description` fixes `mb-0`. Incompatible title weight, description color and nonzero bottom-margin utilities fail with their `parts.pageHeader` field. Responsive `m`/`my` utilities that change that bottom margin also fail. Alignment, title margins and description top margins remain configurable. An explicit `descriptionVariant: 'muted'` permits other description margins; repeat that variant in a layer that supplies them. Switching back to `page-description` also validates inherited utilities. The current Typography contract has no public prop to replace the fixed weight/color mappings; this Core capability gap is retained instead of accepting an ineffective override.
+The public `UtilityToken` type enumerates registered spacing (0–5 and responsive breakpoints), display/flex/alignment, text/background/link color, weight, border and rounded helpers. Custom classes, CSS values, HTML and file paths are rejected. PageHeader has narrower typed bounds because published Moo Typography owns some styles: both description variants fix `text-body-secondary`; `page-description` fixes `mb-0`. `page-title` takes the owner `--moo-heading-font-weight` token (Core 8f2f97c), and an explicit `fw-*` title utility still wins. Incompatible description color and nonzero bottom-margin utilities fail with their `parts.pageHeader` field. Responsive `m`/`my` utilities that change that bottom margin also fail. Alignment, title margins and description top margins remain configurable. An explicit `descriptionVariant: 'muted'` permits other description margins; repeat that variant in a layer that supplies them. Switching back to `page-description` also validates inherited utilities. The current Typography contract has no public prop to replace the fixed description color mapping; this Core capability gap is retained instead of accepting an ineffective override.
 
 Public Typography semantic roles remain unchanged. Full content-region replacement uses the existing `page-header`, `metadata`, `actions`, `loop`, `after-list` and `after-content` slots. This setting does not add a stylesheet or replace a Moo controller.
 
@@ -650,7 +946,10 @@ import { defineConfig } from "astro/config";
 import moo from "@wpmoo/astro";
 import { page } from "@wpmoo/astro/plugins/page";
 
-export default defineConfig({ integrations: [moo({ plugins: [page()] })] });
+export default defineConfig({
+  site: "https://example.test",
+  integrations: [moo({ plugins: [page()] })],
+});
 ```
 
 The host declares its native Astro collection with `defineCollection()` and `glob()`:
@@ -693,6 +992,7 @@ import moo from "@wpmoo/astro";
 import { page } from "@wpmoo/astro/plugins/page";
 
 export default defineConfig({
+  site: "https://example.test",
   integrations: [mdx(), moo({ plugins: [page({ formats: ["md", "mdx"] })] })],
 });
 ```
@@ -803,6 +1103,7 @@ import { page } from "@wpmoo/astro/plugins/page";
 import { post } from "@wpmoo/astro/plugins/post";
 
 export default defineConfig({
+  site: "https://example.test",
   integrations: [
     moo({
       plugins: [page(), post({ label: "News", basePath: "/news" })],
@@ -877,6 +1178,11 @@ Route IDs such as `single` may repeat across plugins; the final identity is
 namespaced by the plugin ID. A separately distributed plugin declares and
 tests its compatible `@wpmoo/astro` and Astro peers and commits its own lock.
 This foundation supplies no importer, plugin auto-discovery or template lookup.
+
+A plugin may also declare `contentTypes: []`. It then owns only its routes and
+navigation, for example a landing page at `/kita` whose menu item takes the
+localized `plugin.locales.<locale>.label`, and adds no collection, Single route
+or content check. Its routes still need at least one entry.
 
 Define a site's Projects type in its own `definitions.js`, for example:
 
@@ -1228,7 +1534,9 @@ Configure the host's actual production `site` in `astro.config.mjs`. Built-in
 Page, Post and taxonomy routes then resolve metadata from their published route
 projection and ordinary content fields. Without `site`, the existing bare
 Layout/title behavior remains valid; no localhost canonical or organization is
-invented. Sitemap is a separate, optional host integration, never a core dependency.
+invented. With `site` set, the integration also writes `sitemap.xml` and
+`robots.txt` at build (see "Sitemap and robots.txt" below); a build without
+`site` fails unless the sitemap is turned off.
 
 ```js
 // astro.config.mjs (host configuration)
@@ -1310,26 +1618,182 @@ dates are optional and never inferred from file/build/deployment times. Missing
 description, image, author or registered publisher remains missing. The public
 resolver can accept an actual absolute image URL and one Person author record
 `{ name, url? }` supplied by a host/content-type schema; it does not resolve author
-references or add those fields to every built-in schema. SEO frontmatter is not added.
+references or add those fields to every built-in schema. The only SEO front
+matter is `seo.noindex`.
 
-The approved public-hook preflight certifies `@astrojs/sitemap@3.7.4` with Astro
-`7.3.3`. That historical result does not certify the current Astro `7.3.8`
-pairing; repeat the sitemap preflight before adopting it. A host places its
-validated emitted/published URL projection hook before
-the official writer, filters its candidates and supplies canonical `url`,
-translation `links` and authored `lastmod` via public async `serialize`. Do not use
-prefix matching as evidence of translated slugs or infer existing translations
-from Astro URL helpers. Under `base: "/docs"` and `trailingSlash: "ignore"`, the
-writer's Home candidate can omit the mount slash; its serializer must retain the
-actual projected canonical. Parse the generated XML: the official writer catches
-serializer errors and a successful build exit does not prove sitemap output.
-The host can obtain content alternatives from `getLanguageLinks()` and term
-alternatives from `getTaxonomyPaths()`. Project those records in its build
-before the optional Sitemap integration runs; verify every advertised URL
-against actual output. The package does not install or configure Sitemap.
+A Page or Post opts out of search indexing with `seo: { noindex: true }` in its
+front matter; a host route passes `noindex: true` to `resolveSeoMetadata()`. The
+value must be a boolean (default `false`). Layout then writes
+`<meta name="robots" content="noindex, follow">` and omits JSON-LD; canonical,
+alternates and Open Graph/Twitter tags stay. The robots meta does not depend on
+`site`: without it, a published noindex Page or Post still writes the robots meta
+(and no canonical or JSON-LD); a host route passes `noindex` to Layout or
+SiteLayout for the same result. The plugin-owned 404 route always writes the
+robots meta and no canonical, alternates, social tags or JSON-LD. Layout (and so
+SiteLayout) also writes the one robots meta and drops JSON-LD on every error
+page, host-owned (`notFound.routeOwner: "host"`) included: a 404 or 500 response
+status, or a path (after `base`) of `404` or `500`, alone or behind one locale
+prefix (`/404/`, `/404.html`, `/de/500/` ...), the same rule that keeps error
+pages out of the sitemap; no prop makes an error page indexable.
+
 The independent consumer matrix covers the implemented foundation. SEO and native
 locale checks additionally exercise their own compiled fixtures; broader
 version support and final release acceptance remain separate gates.
+
+### Sitemap and robots.txt
+
+The `@wpmoo/astro` integration writes `sitemap.xml`, `sitemap.xsl`, an HTML
+sitemap page per locale and `robots.txt` into the build output at
+`astro:build:done`. There is no extra package and no install;
+`@astrojs/sitemap` is not used.
+
+- **Source: the built pages.** The integration reads the head of every built
+  page. A page is listed when its `<link rel="canonical">` is its own address
+  under `site` (with `base` and `trailingSlash`; with `"ignore"` either slash
+  form counts) and it has no robots `noindex`. Drafts, `seo.noindex` pages,
+  pages that name another canonical, pages without a canonical, and error
+  pages (`404` or `500`, plain or behind a locale, the Layout robots rule) stay out. Host routes need nothing: a host page is listed when its own
+  head names itself as canonical.
+  The build log counts the pages left out by reason (error page, noindex, no
+  canonical, canonical is another URL), warns when the home page `/` is not
+  listed, and names every left-out path with `astro build --verbose`.
+- **Entries.** `<loc>` is the canonical. The page's
+  `<link rel="alternate" hreflang>` links become `xhtml:link` alternates (the
+  `xhtml` namespace is declared only when a file has alternates). `<lastmod>` is
+  the `dateModified`, else `datePublished`, of the page's own JSON-LD object
+  (its `url`, or `@id` without the fragment, is the canonical), exactly as
+  written. An invalid W3C date is a build warning and writes no `<lastmod>`. A page without a recorded date has no `<lastmod>`; build or
+  checkout time is never used. URLs are absolute and XML-escaped, sorted by URL.
+- **Large sites.** Above 50,000 URLs, `sitemap.xml` is a sitemap index of
+  `sitemap-1.xml`, `sitemap-2.xml`, ... in the same directory. Known limit:
+  files are split by URL count only, not at the protocol's 50 MB size limit.
+- **robots.txt** is `User-agent: *`, `Allow: /`, any `Disallow:` lines, and
+  `Sitemap: <site><base>/sitemap.xml`. Crawlers read `robots.txt` only at the
+  host root, so under a `base` the host serves or merges it there itself.
+- **Guard.** The build fails when an alternate is not a listed URL (missing,
+  redirected, noindex or not self-canonical), when two pages name the same
+  canonical, when a page has several different canonicals, or when a listed URL
+  is not under `site` and `base`.
+- **XML view.** Line 2 of every sitemap file is
+  `<?xml-stylesheet type="text/xsl" href="sitemap.xsl"?>`. `sitemap.xsl` is
+  Moo UI Core's xsl markup and classes with `noindex, follow`, a link to the
+  default locale's `/sitemap/` page, the stylesheet links of that built page
+  (with `htmlSitemap: false`: of the built home page, else of the first listed
+  page; unstyled when none links a stylesheet) and the same inlined
+  `@wpmoo/ui/state.js` text `Layout` inlines. It uses the default locale's copy
+  and renders a sitemap index like a urlset (one row per sitemap file).
+  Browsers without XSLT show the plain XML.
+- **HTML sitemap page.** Each locale gets one page at `/sitemap/` (`/de/sitemap/`
+  and so on, by the native i18n prefix rules), in the site's `SiteLayout`, as
+  the 404 route is. It lists that locale's pages from the same scan as the XML,
+  so the rows equal the XML entries and the page lists itself. The body is the
+  page title (h1), an intro with the count and a link to `sitemap.xml` (same
+  tab), then one `section-title` heading (h2) and one `Table` per group (Page
+  and Updated columns). Each `<section>` and `<table>` is named by its heading with
+  `aria-labelledby`, as in Core.
+  - Grouping needs no host input: by the first path segment after the locale
+    and `base`. A group's label is the title of the segment's own listed index
+    page, else the segment text. A segment with fewer than two listed pages
+    joins the top-level group ("Pages"). Within a group the index page comes
+    first, then the rest by title; the top-level group comes first, then the
+    others by label.
+  - Title: the JSON-LD `headline` or `name` of the page's own object, else
+    `og:title` or `<title>` without a trailing ` | {og:site_name}`. Description:
+    the meta description. Date: the date part (`YYYY-MM-DD`) of the XML
+    `lastmod` in `<time datetime="{full lastmod}">`, or `—`; the XML keeps the
+    full value.
+  - The page renders with one template group and row holding sentinel tokens;
+    the build clones the rendered markup per row and replaces the tokens with
+    escaped text. A host override or changed markup that removes the template
+    fails the build. The dev server has no build step, so there the page lists
+    published SDK entries and literal host routes, with a note that the build
+    lists every built page.
+  - Copy comes from built-in English and German and can be overridden per
+    locale, like the 404 copy, with `moo({ sitemap: { messages: { de: {...} } } })`.
+    Fields: `title`, `intro` (with `{count}` and `{xml}` once each),
+    `xmlLabel`, `pageLabel`, `updatedLabel`, `topLabel`, `noDate`, `devNote`,
+    and for the xsl `xmlTitle`, `xmlIntro` (`{count}`), `xmlPageLink`
+    (`{page}`), `xmlPageLabel`, `urlLabel`,
+    `lastModifiedLabel`. Missing fields fall back to the built-in copy of the
+    locale, the host and built-in copy of the default locale, then English.
+    `sitemap.messages` holds copy; the on/off switches live under
+    `site.seo` (`sitemap`, `htmlSitemap`, `robots`).
+  - Host-owned page. Sites that render through their own shell (a theme
+    layout wrapping `SiteLayout`) should set
+    `moo({ sitemap: { routeOwner: "host" } })`, because the default page
+    uses SiteLayout's own chrome. The SDK then injects no sitemap route and
+    each locale needs exactly one literal, prerendered host page at its path
+    (`src/pages/sitemap.astro`, `src/pages/de/sitemap.astro` ...); a missing
+    or misplaced page fails the build naming the expected path per locale.
+    The page places `SitemapContent` once, inside the site's own shell; the
+    build fills it like the SDK page, and a page without it fails the build.
+    `getSitemapOptions(Astro.currentLocale)` gives `copy` (`copy.title`),
+    `href` (the canonical), `xmlHref`, `options` and `languageLinks`. The shell
+    must give the page SEO metadata that names `href` as canonical without
+    noindex, so the page lists itself:
+
+    ```astro
+    ---
+    import ContentFrame from "@wpmoo/astro/layouts/ContentFrame.astro";
+    import PageHeader from "@wpmoo/astro/includes/PageHeader.astro";
+    import SitemapContent from "@wpmoo/astro/blocks/SitemapContent.astro";
+    import { getSitemapOptions } from "@wpmoo/astro/sitemap";
+    import Shell from "../layouts/Shell.astro";
+
+    export const prerender = true;
+    const data = getSitemapOptions(Astro.currentLocale);
+    ---
+
+    <Shell title={data.copy.title} href={data.href} type="page" view="single" pageContext={{ view: "native", key: "sitemap" }}>
+      <ContentFrame element="article" dir={data.options.dir}>
+        <PageHeader title={data.copy.title} parts={data.options.parts} />
+        <SitemapContent />
+      </ContentFrame>
+    </Shell>
+    ```
+
+    `SitemapContent` takes an optional `locale` (default
+    `Astro.currentLocale`) and fails on any other path, or while
+    `site.seo.htmlSitemap` is off. For hreflang alternates between the
+    locale pages, pass `data.languageLinks` to the shell's metadata.
+  - Known limits: the XSL transform has no automated test (the guest has no
+    XSLT processor; tests check well-formedness, noindex and links). It was
+    verified once by hand with `xsltproc --nonet` on the demo `sitemap.xml`
+    (exit 0, 24 data rows plus the header, noindex meta, the stylesheet link
+    and the sitemap page link present). Browsers without XSLT show the plain
+    XML, which stays valid.
+- **Collisions.** Nothing is overwritten. The build fails, naming the file and
+  the opt-out, when `public/robots.txt`, `public/sitemap.xml` or
+  `public/sitemap.xsl` exists, when a public file or host route sits at a
+  locale's `/sitemap/` page (opt-out `htmlSitemap: false`; with
+  `sitemap.routeOwner: "host"` the host route is required there instead), when a
+  host route emits `/sitemap.xml`, `/sitemap-N.xml`, `/sitemap.xsl` or `/robots.txt`, when the
+  file is already in the build output, or when another integration with
+  `sitemap` (or `robots`) in its name is registered, such as `@astrojs/sitemap`.
+  Integrations without such a name and post-build scripts that write these
+  files after the SDK cannot be detected.
+
+All outputs are on by default. Turn them off or configure robots.txt in
+`site.seo`:
+
+```js
+moo({
+  site: {
+    seo: {
+      sitemap: false, // no sitemap.xml, sitemap.xsl or page; no `site` needed
+      htmlSitemap: false, // keep sitemap.xml and sitemap.xsl, drop /sitemap/
+      robots: { disallow: ["/intern/"] }, // or robots: false
+    },
+  },
+});
+```
+
+`disallow` entries are host paths starting with `/`, written as given. With
+`sitemap: false`, `robots.txt` has no `Sitemap:` line and there is no HTML
+sitemap page, since it is filled from the sitemap scan. Sites link the page
+from their own footer. To keep another
+sitemap writer, turn the SDK output off with `seo.sitemap: false` (and
+`seo.robots: false` if it also writes `robots.txt`).
 
 ## Theme language and visible copy
 
@@ -1622,7 +2086,7 @@ the primary built page in Chromium without a server. See
 [COMPATIBILITY.md](../packages/astro/COMPATIBILITY.md) for verified runtime scope and remaining
 release gates.
 
-The exact public exports and packed files are recorded in `packages/astro/contracts/astro-public-surface.json`. The published Core export targets and hashes are recorded in `packages/astro/contracts/ui-1.3.0-package.json`. The release gate checks the registry lock, installed Core bytes, archive closure, and public export map without reading the sibling HTML checkout or using the network.
+The exact public exports and packed files are recorded in `packages/astro/contracts/astro-public-surface.json`. The published Core export targets and hashes are recorded in `packages/astro/contracts/ui-1.5.0-package.json`. The release gate checks the registry lock, installed Core bytes, archive closure, and public export map without reading the sibling HTML checkout or using the network.
 
 ## Direct Moo Astro Starter
 
@@ -1639,14 +2103,14 @@ unpublished phase uses an external prepared copy with the exact SDK archive:
 ```bash
 node scripts/prepare_astro_starter.mjs \
   --starter /absolute/astro-moo-starter \
-  --sdk /absolute/wpmoo-astro-0.1.0.tgz \
+  --sdk /absolute/wpmoo-astro-0.1.1.tgz \
   --lock /absolute/ui-astro/tests/fixtures/astro-starter/package-lock.json \
   --output /absolute/empty-preview
 ```
 
 Preparation keeps the portable manifest unchanged and binds the archive only
 in `<output>/site`. The copied archive uses the standard name
-`wpmoo-astro-0.1.0.tgz`, preserving its bytes even when the selected input path
+`wpmoo-astro-0.1.1.tgz`, preserving its bytes even when the selected input path
 or basename contains spaces. Its optional external lock seed preserves verified transitive
 versions when an offline cache contains tarballs without package metadata.
 From the prepared site, install using `npm ci --offline --strict-peer-deps
@@ -1673,7 +2137,7 @@ From the SDK repository, certify an independent starter copy with:
 ```bash
 npm run verify:starter -- \
   --starter /absolute/astro-moo-starter \
-  --sdk /absolute/wpmoo-astro-0.1.0.tgz \
+  --sdk /absolute/wpmoo-astro-0.1.1.tgz \
   --cache /absolute/primed-cache \
   --output /absolute/empty-proof \
   --image "sha256:<existing-image-id>"
@@ -1685,6 +2149,24 @@ Its independent reader runs with `python3 tests/test_astro_starter.py
 /absolute/proof -v`. The controller removes its stopped temporary container
 while keeping inspection records and proof files. Browser/static-host acceptance
 remains separate from this offline evidence.
+
+When reading a copied proof on a different machine, supply
+`--mounted-proof-root /absolute/original/docker-proof-path` to the Python
+reader. This explicitly identifies the original inspected mount; without the
+option it must match the current proof directory. Archive, installed-file,
+authored-source, isolation and rendered-content checks still use the retained
+bytes. A copied location alone never substitutes for the original mount identity.
+
+For an unpublished content-breadcrumb SDK trial, the controller additionally
+accepts `--lock /absolute/candidate-lock.json` and
+`--breadcrumb-profile content-owned`. The external lock must bind the exact
+selected SDK archive; the existing integrity and dependency checks remain in
+force. The opt-in profile moves the recognized legacy localized breadcrumb
+preference into `parts.pageHeader` only in the six generated proof copies.
+The original Starter is not edited. `request.json` and `proof.json` record the
+selected preparation profile and lock-seed hash. This certifies the declared
+adapted trial, not an unchanged portable Starter or permanent SDK adoption.
+Without these options, the existing native preparation remains unchanged.
 
 The former reference theme and its update/rollback receipts remain historical.
 New sites use the direct starter; updating its SDK dependency preserves copied

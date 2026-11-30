@@ -6,7 +6,11 @@ interface Props {
   title?: string;
   description?: string;
   headerClass?: string;
+  /** Extra classes for the body, as Core's dialog_body(extra_class). */
+  bodyClass?: string;
   size?: "default" | "sm" | "lg" | "xl" | "fullscreen";
+  /** Fill the screen below this breakpoint, as Core's dialog(fullscreen_down). */
+  fullscreenDown?: "" | "sm" | "md" | "lg" | "xl" | "xxl";
   centered?: boolean;
   scrollable?: boolean;
   static?: boolean;
@@ -23,7 +27,9 @@ const {
   title = "",
   description = "",
   headerClass = "",
+  bodyClass = "",
   size = "default",
+  fullscreenDown = "",
   centered = false,
   scrollable = false,
   static: staticBackdrop = false,
@@ -34,15 +40,30 @@ const {
   class: className = "",
   ...rest
 } = Astro.props;
+if (!["", "sm", "md", "lg", "xl", "xxl"].includes(fullscreenDown)) {
+  throw new TypeError(`Unknown Dialog fullscreenDown breakpoint: ${fullscreenDown}`);
+}
 const dialogClasses = [
   "modal-dialog",
   size !== "default" ? `modal-${size}` : "",
+  fullscreenDown ? `modal-fullscreen-${fullscreenDown}-down` : "",
   centered ? "modal-dialog-centered" : "",
   scrollable ? "modal-dialog-scrollable" : "",
 ]
   .filter(Boolean)
   .join(" ");
 const descriptionId = description ? `${id}-description` : "";
+// A "content" slot lays out the whole dialog, as Core's dialog() caller does.
+const rawContent = Astro.slots.has("content");
+// A wrapper (AlertDialog) forwards its header and footer slots
+// conditionally, which Astro still reports as present; an empty slot renders
+// no region.
+const slotHtml = async (name: string) =>
+  !rawContent && Astro.slots.has(name) ? (await Astro.slots.render(name)).trim() : "";
+const headerHtml = await slotHtml("header");
+const footerHtml = await slotHtml("footer");
+const showHeader =
+  title || description || headerHtml || Astro.slots.has("icon");
 ---
 
 <div
@@ -61,13 +82,12 @@ const descriptionId = description ? `${id}-description` : "";
   <div class={dialogClasses}>
     <div class="modal-content">
       {
-        title ||
-        description ||
-        Astro.slots.has("header") ||
-        Astro.slots.has("icon") ? (
+        rawContent ? (
+          <slot name="content" />
+        ) : showHeader ? (
           <div class:list={["modal-header", headerClass]}>
-            {Astro.slots.has("header") ? (
-              <slot name="header" />
+            {headerHtml ? (
+              <Fragment set:html={headerHtml} />
             ) : (
               <>
                 <slot name="icon" />
@@ -87,11 +107,11 @@ const descriptionId = description ? `${id}-description` : "";
           </div>
         ) : null
       }
-      <div class="modal-body"><slot /></div>
+      {rawContent ? null : <div class:list={["modal-body", bodyClass]}><slot /></div>}
       {
-        Astro.slots.has("footer") ? (
+        footerHtml ? (
           <div class="modal-footer">
-            <slot name="footer" />
+            <Fragment set:html={footerHtml} />
           </div>
         ) : null
       }
