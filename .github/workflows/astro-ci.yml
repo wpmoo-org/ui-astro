@@ -39,14 +39,15 @@ jobs:
       - name: Install locked dependencies
         run: npm ci --ignore-scripts --no-audit --no-fund
 
+      # The consent rendering test reads the built demo page.
+      - name: Build demo
+        run: npm run build
+
       - name: Run Node tests
         run: npm test
 
       - name: Check Astro and TypeScript
         run: npm run check
-
-      - name: Build demo
-        run: npm run build
 
       - name: Verify published Core and package boundary
         run: node scripts/verify_astro_boundary.mjs --mode release
