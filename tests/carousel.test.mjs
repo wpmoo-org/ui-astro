@@ -187,7 +187,7 @@ test("carousel controls are Moo Buttons that follow the direction", async () => 
     '{ variant: "light", class: "rounded-circle shadow-sm" }',
     '{ variant: "outline", class: "" }',
     'const iconSize = size === "lg" ? "icon-lg" : "icon";',
-    "const shared = { variant: look.variant, size: iconSize, ariaControls: innerId };",
+    "const shared = { variant: look.variant, size: iconSize, ariaControls: innerId } as const;",
     'ariaLabel={labels.previous} data-bs-target={`#${carouselId}`} data-bs-slide="prev"',
     'ariaLabel={labels.next} data-bs-target={`#${carouselId}`} data-bs-slide="next"',
     "ariaLabel={labels.play} data-carousel-play",

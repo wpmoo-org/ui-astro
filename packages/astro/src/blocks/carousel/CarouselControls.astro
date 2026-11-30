@@ -22,7 +22,7 @@ const look = inside
   ? ({ variant: "light", class: "rounded-circle shadow-sm" } as const)
   : ({ variant: "outline", class: "" } as const);
 const iconSize = size === "lg" ? "icon-lg" : "icon";
-const shared = { variant: look.variant, size: iconSize, ariaControls: innerId };
+const shared = { variant: look.variant, size: iconSize, ariaControls: innerId } as const;
 ---
 
 <Button {...shared} class={look.class} ariaLabel={labels.previous} data-bs-target={`#${carouselId}`} data-bs-slide="prev">
