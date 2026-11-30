@@ -6,7 +6,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test, { after, before } from "node:test";
-import { errorPageCodes, isErrorPage, isErrorPagePath } from "../packages/astro/src/seo/error-page.js";
+import { errorPageCodes, isErrorPage, isErrorPagePath, trimSlashes } from "../packages/astro/src/seo/error-page.js";
 import { collectSitemapEntries } from "../packages/astro/src/integration/sitemap.js";
 import moo from "../packages/astro/src/integration/index.js";
 import { createRenderer } from "./helpers/render-astro.mjs";
@@ -22,6 +22,11 @@ const cases = [
   ["/", false], ["/index.html", false], ["/blog/404/", false], ["/fr/404/", false], ["/de/404/x/", false],
   ["/404x/", false], ["/x404/", false], ["/de/", false], ["/de/de/404/", false], ["/4040/", false], ["/about/", false],
 ];
+
+test("slash trimming preserves interior path separators and other characters", () => {
+  for (const [value, expected] of [[undefined, ""], ["", ""], ["///", ""], ["//docs//a///", "docs//a"], [" /docs/ ", " /docs/ "]])
+    assert.equal(trimSlashes(value), expected);
+});
 
 test("isErrorPagePath matches 404 and 500, plain or behind one known locale, in every built form", () => {
   assert.deepEqual(errorPageCodes, ["404", "500"]);
@@ -56,7 +61,7 @@ test("isErrorPage also takes a 404 or 500 response status", () => {
 
 test("Layout, the sitemap scan and the development sitemap list import the same predicate", () => {
   assert.match(source("layouts/Layout.astro"), /import \{ isErrorPage \} from "\.\.\/seo\/error-page\.js";/u);
-  assert.match(source("integration/sitemap.js"), /import \{ isErrorPagePath \} from "\.\.\/seo\/error-page\.js";/u);
+  assert.match(source("integration/sitemap.js"), /import \{ isErrorPagePath, trimSlashes \} from "\.\.\/seo\/error-page\.js";/u);
   assert.match(source("integration/index.js"), /import \{ isErrorPagePath \} from "\.\.\/seo\/error-page\.js";/u);
   // isErrorPage is isErrorPagePath plus the status.
   for (const [path, expected] of cases) assert.equal(isErrorPage({ path, locales }), expected, path);

@@ -92,6 +92,15 @@ test("groups by first segment; small segments join the top-level group", () => {
   assert.deepEqual(ids, ["sitemap-pages", "sitemap-pages-2"]);
 });
 
+test("group ids normalize accented labels and punctuation at either edge", () => {
+  const groups = groupSitemapPages(
+    [p("/", "Home"), p("/%C3%84pfel%20%26%20%C3%96l/a/", "A"), p("/%C3%84pfel%20%26%20%C3%96l/b/", "B")],
+    { topLabel: " — Über uns! — ", locale: "de" },
+  );
+  assert.deepEqual(groups.map((group) => group.id), ["sitemap-uber-uns", "sitemap-apfel-ol"]);
+  assert.equal(groupSitemapPages([p("/", "Home")], { topLabel: "—" })[0].id, "sitemap-group-1");
+});
+
 test("locale prefixes split off by the native i18n rules", () => {
   const i18n = { locales: ["en", "de"], defaultLocale: "en", prefixDefaultLocale: false };
   assert.deepEqual(splitLocale("/de/magazin/a/", i18n, "en"), { locale: "de", segments: ["magazin", "a"] });

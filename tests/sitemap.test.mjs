@@ -86,12 +86,32 @@ ${ld({ "@graph": [{ "@type": "WebPage", url: "https://example.test/a/", dateModi
   assert.equal(parseHead(page('<meta name="robots" content="index, follow">')).noindex, false);
 });
 
+test("the head parser keeps quoted tag delimiters and raw block contents together", () => {
+  const head = parseHead(page(
+    `<TITLE data-note="A > B"> A &amp; B\n | Org </TITLE >
+<meta name="description" content='A > B and "C"'>
+<link rel="canonical" data-note='A > B' href="${site}/a/">
+<SCRIPT data-note="A > B" type='application/ld+json'>${JSON.stringify({ url: `${site}/a/`, name: "A > B", datePublished: "2026-01-02" })}</SCRIPT >
+<link rel="stylesheet" href="/site.css">`,
+    '<meta name="robots" content="noindex">',
+  ));
+  assert.equal(head.title, "A & B | Org");
+  assert.equal(head.meta.description, 'A > B and "C"');
+  assert.deepEqual(head.canonicals, [`${site}/a/`]);
+  assert.deepEqual(head.stylesheets, ["/site.css"]);
+  assert.equal(head.names[0].name, "A > B");
+  assert.equal(head.dates[0].published, "2026-01-02");
+  assert.equal(head.noindex, false);
+});
+
 test("self URLs follow base and trailingSlash; ignore accepts both forms", () => {
   assert.deepEqual(selfUrls("", { site, base: "/", trailingSlash: "always" }), [`${site}/`]);
   assert.deepEqual(selfUrls("", { site, base: "/docs", trailingSlash: "never" }), [`${site}/docs`]);
   assert.deepEqual(selfUrls("a/b/", { site, base: "/docs/", trailingSlash: "always" }), [`${site}/docs/a/b/`]);
   assert.deepEqual(selfUrls("a", { site, base: "/", trailingSlash: "never" }), [`${site}/a`]);
   assert.deepEqual(selfUrls("a", { site, base: "/", trailingSlash: "ignore" }), [`${site}/a`, `${site}/a/`]);
+  assert.deepEqual(selfUrls("//a/b//", { site, base: "//docs//", trailingSlash: "always" }), [`${site}/docs/a/b/`]);
+  assert.deepEqual(selfUrls("///", { site, base: "///", trailingSlash: "ignore" }), [`${site}/`]);
 });
 
 test("the list holds self-canonical, indexable pages only, with lastmod and alternates", () => {
@@ -325,7 +345,7 @@ test("sitemap.routeOwner host: no injected route; one literal prerendered host p
   };
   integration.hooks["astro:config:setup"]({ config, command: "build", injectRoute: (route) => injected.push(route.pattern), updateConfig() {}, addMiddleware() {} });
   assert.deepEqual(injected.filter((pattern) => pattern.includes("sitemap")), []);
-  const page = (pattern, entrypoint, extra = {}) => ({ pattern, pathname: pattern, entrypoint, type: "page", origin: "project", isPrerendered: true, patternRegex: new RegExp(`^${pattern.replace(/\//gu, "\\/")}\\/?$`, "u"), ...extra });
+  const page = (pattern, entrypoint, extra = {}) => ({ pattern, pathname: pattern, entrypoint, type: "page", origin: "project", isPrerendered: true, patternRegex: new RegExp(`^${pattern.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")}/?$`, "u"), ...extra });
   const errors = [page("/404", "src/pages/404.astro"), page("/de/404", "src/pages/de/404.astro")];
   const resolve = (...routes) => () => integration.hooks["astro:routes:resolved"]({ routes: [...errors, ...routes] });
   const en = page("/sitemap", "src/pages/sitemap.astro");

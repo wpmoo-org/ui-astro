@@ -12,7 +12,7 @@
 import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { isErrorPagePath } from "../seo/error-page.js";
+import { isErrorPagePath, trimSlashes } from "../seo/error-page.js";
 import { readStateScript, renderHtmlSitemaps, renderSitemapXsl, xslSource } from "./sitemap-page.js";
 
 /** URLs per sitemap file (sitemaps.org protocol limit). */
@@ -63,7 +63,7 @@ export function resolveSeoOutputs(seo) {
 }
 
 function mountOf(base) {
-  const trimmed = String(base ?? "/").replace(/^\/+|\/+$/gu, "");
+  const trimmed = trimSlashes(base ?? "/");
   return trimmed ? `/${trimmed}` : "";
 }
 
@@ -156,12 +156,59 @@ const tokens = (value, separator = /\s+/u) =>
     .map((token) => token.trim())
     .filter(Boolean);
 
-// One pass over the document: comments and the contents of title, script,
-// style, template, textarea and noscript are skipped as units, so markup
-// inside them is never read as a tag (JSON-LD script bodies are kept as
-// data). link and meta tags count only inside the head; JSON-LD anywhere.
-const scanner =
-  /<!--[\s\S]*?-->|<(script|style|title|template|textarea|noscript)\b((?:[^>"']|"[^"]*"|'[^']*')*)>([\s\S]*?)<\/\1\s*>|<\/head\s*>|<body\b|<(link|meta)\b(?:[^>"']|"[^"]*"|'[^']*')*>/giu;
+// Every search starts after the previous tag or raw block. Quoted tag
+// attributes and raw bodies are consumed once, never retried as markup.
+function* scanHeadTags(html) {
+  const tagName = /<(\/?)([a-z][a-z0-9:-]*)/iyu;
+  const rawEnds = {
+    script: /<\/script\s*>/giu,
+    style: /<\/style\s*>/giu,
+    title: /<\/title\s*>/giu,
+    template: /<\/template\s*>/giu,
+    textarea: /<\/textarea\s*>/giu,
+    noscript: /<\/noscript\s*>/giu,
+  };
+  let cursor = 0;
+  while (cursor < html.length) {
+    const start = html.indexOf("<", cursor);
+    if (start < 0) break;
+    if (html.startsWith("<!--", start)) {
+      const end = html.indexOf("-->", start + 4);
+      if (end < 0) break;
+      cursor = end + 3;
+      continue;
+    }
+    tagName.lastIndex = start;
+    const match = tagName.exec(html);
+    if (!match || !/[\s/>]/u.test(html[tagName.lastIndex] ?? "")) {
+      cursor = start + 1;
+      continue;
+    }
+    let end = tagName.lastIndex;
+    let quote = null;
+    for (; end < html.length; end += 1) {
+      const character = html[end];
+      if (quote) {
+        if (character === quote) quote = null;
+      } else if (character === '"' || character === "'") quote = character;
+      else if (character === ">") break;
+    }
+    if (end === html.length) break;
+    cursor = end + 1;
+    const name = match[2].toLowerCase();
+    const closing = Boolean(match[1]);
+    const tag = html.slice(start, cursor);
+    const rawEnd = !closing && Object.hasOwn(rawEnds, name) ? rawEnds[name] : null;
+    if (rawEnd) {
+      rawEnd.lastIndex = cursor;
+      const close = rawEnd.exec(html);
+      if (!close) break;
+      const body = html.slice(cursor, close.index);
+      cursor = rawEnd.lastIndex;
+      yield { name, tag, body, closing };
+    } else yield { name, tag, closing };
+  }
+}
 
 /**
  * Canonical links, hreflang alternates, robots noindex and JSON-LD dates of
@@ -178,27 +225,25 @@ export function parseHead(html) {
   let title;
   let noindex = false;
   let inHead = true;
-  for (const match of String(html).matchAll(scanner)) {
-    const [whole, rawBlock, blockAttributes, blockBody, voidTag] = match;
-    if (whole.startsWith("<!--")) continue;
-    if (rawBlock) {
-      if (rawBlock.toLowerCase() === "title" && inHead && title === undefined)
-        title = decodeEntities(blockBody).replace(/\s+/gu, " ").trim();
+  for (const { name, tag, body, closing } of scanHeadTags(String(html))) {
+    if (body !== undefined) {
+      if (name === "title" && inHead && title === undefined)
+        title = decodeEntities(body).replace(/\s+/gu, " ").trim();
       if (
-        rawBlock.toLowerCase() === "script" &&
-        parseAttributes(`<script${blockAttributes}>`).type?.trim().toLowerCase() ===
+        name === "script" &&
+        parseAttributes(tag).type?.trim().toLowerCase() ===
           "application/ld+json"
       )
-        jsonLd.push(blockBody);
+        jsonLd.push(body);
       continue;
     }
-    if (!voidTag) {
+    if ((closing && name === "head") || (!closing && name === "body")) {
       inHead = false;
       continue;
     }
-    if (!inHead) continue;
-    const attributes = parseAttributes(whole);
-    if (voidTag.toLowerCase() === "link") {
+    if (!inHead || closing || (name !== "link" && name !== "meta")) continue;
+    const attributes = parseAttributes(tag);
+    if (name === "link") {
       const rel = tokens(attributes.rel);
       const href = attributes.href?.trim();
       if (!href) continue;
@@ -273,7 +318,7 @@ function absolute(href, from) {
  */
 export function selfUrls(pathname, { site, base = "/", trailingSlash = "ignore" }) {
   const mount = mountOf(base);
-  const local = String(pathname ?? "").replace(/^\/+|\/+$/gu, "");
+  const local = trimSlashes(pathname);
   const bare = local ? `${mount}/${local}` : mount;
   const slash = `${bare}/`;
   const plain = bare || "/";
@@ -284,7 +329,7 @@ export function selfUrls(pathname, { site, base = "/", trailingSlash = "ignore" 
 
 /** The built HTML file of a page pathname, as { file, relative }, or null. */
 export function htmlFile(root, pathname) {
-  const local = String(pathname ?? "").replace(/^\/+|\/+$/gu, "");
+  const local = trimSlashes(pathname);
   // Astro names a page "a/" for a/index.html (directory format) and "a" for
   // a.html (file format); try that form first, then the other.
   const directory = String(pathname ?? "").endsWith("/");
@@ -356,7 +401,7 @@ export function collectSitemapEntries({ dir, pages, site, base = "/", trailingSl
   // Pages left out, with the reason, so the build log can name them.
   const left = [];
   for (const { pathname } of pages) {
-    const local = String(pathname ?? "").replace(/^\/+|\/+$/gu, "");
+    const local = trimSlashes(pathname);
     const path = `/${local}`;
     // Built pathnames are relative to base already.
     if (isErrorPagePath(path, { locales })) {

@@ -83,6 +83,13 @@ test("a content edit sends one reload, not one per later request", async () => {
   }
   assert.ok(ready, output);
 
+  // The dev sitemap loads native content and the SDK context through Vite.
+  const sitemap = await fetch(`${origin}/sitemap/`);
+  const sitemapHtml = await sitemap.text();
+  assert.equal(sitemap.status, 200, sitemapHtml.slice(0, 2000));
+  assert.match(sitemapHtml, /href="\/about\/"/u);
+  assert.match(sitemapHtml, /About/u);
+
   const messages = [];
   const socket = new WebSocket(`ws://127.0.0.1:${port}/`, "vite-hmr");
   socket.onmessage = (event) => messages.push(JSON.parse(String(event.data)));

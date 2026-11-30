@@ -5,7 +5,15 @@
 /** The status codes, and the last path segment, of an error page. */
 export const errorPageCodes = Object.freeze(["404", "500"]);
 
-const trimSlashes = (value) => String(value ?? "").replace(/^\/+|\/+$/gu, "");
+/** Remove only leading and trailing slashes, in one pass over each edge. */
+export function trimSlashes(value) {
+  const text = String(value ?? "");
+  let start = 0;
+  let end = text.length;
+  while (start < end && text[start] === "/") start += 1;
+  while (end > start && text[end - 1] === "/") end -= 1;
+  return text.slice(start, end);
+}
 
 /**
  * Whether path is an error page: `404` or `500`, alone or behind exactly one

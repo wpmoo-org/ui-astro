@@ -140,7 +140,9 @@ function rowsOf(html) {
       const time = date.match(/<time datetime="([^"]+)">([^<]*)<\/time>/u);
       // The date part shows; datetime holds the full XML lastmod.
       if (time) assert.equal(time[2], time[1].slice(0, 10));
-      rows.set(new URL(href, site).href, time ? time[1] : date.replace(/<[^>]+>/gu, "").trim());
+      const undated = time ? null : date.match(/^<span\b[^>]*>([^<>]*)<\/span>$/u);
+      assert.ok(time || undated, `expected a time or the undated text span: ${date}`);
+      rows.set(new URL(href, site).href, time ? time[1] : undated[1].trim());
     }
   return rows;
 }

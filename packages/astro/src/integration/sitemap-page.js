@@ -9,6 +9,7 @@
 // Nothing here depends on Astro.
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { trimSlashes } from "../seo/error-page.js";
 import { htmlFile, parseAttributes, parseHead, pageTitleOf } from "./sitemap.js";
 
 const tokenNames = Object.freeze({
@@ -83,7 +84,7 @@ function splitTokens(fragment, tokens, allowed, source, what, routeOwner) {
 }
 
 function mountOf(base) {
-  const trimmed = String(base ?? "/").replace(/^\/+|\/+$/gu, "");
+  const trimmed = trimSlashes(base ?? "/");
   return trimmed ? `/${trimmed}` : "";
 }
 
@@ -129,7 +130,9 @@ function slug(text) {
     .replace(/[̀-ͯ]/gu, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/gu, "-")
-    .replace(/^-+|-+$/gu, "");
+    .split("-")
+    .filter(Boolean)
+    .join("-");
 }
 
 /**

@@ -355,7 +355,7 @@ export default function moo(input = {}) {
                     // the content context, which an inactive site lacks.
                     const loader =
                       active && sitemapProfile.development
-                        ? `() => Promise.all([import("astro:content"), import(${JSON.stringify(facadePath)})])`
+                        ? '() => Promise.all([import("astro:content"), import("@wpmoo/astro/context")])'
                         : "null";
                     return `export default ${JSON.stringify({ ...sitemapProfile, staticPaths })}; export const loadContent = ${loader};`;
                   }
