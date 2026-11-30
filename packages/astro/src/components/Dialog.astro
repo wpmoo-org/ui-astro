@@ -55,8 +55,15 @@ const dialogClasses = [
 const descriptionId = description ? `${id}-description` : "";
 // A "content" slot lays out the whole dialog, as Core's dialog() caller does.
 const rawContent = Astro.slots.has("content");
+// A wrapper (AlertDialog) forwards its header and footer slots
+// conditionally, which Astro still reports as present; an empty slot renders
+// no region.
+const slotHtml = async (name: string) =>
+  !rawContent && Astro.slots.has(name) ? (await Astro.slots.render(name)).trim() : "";
+const headerHtml = await slotHtml("header");
+const footerHtml = await slotHtml("footer");
 const showHeader =
-  title || description || Astro.slots.has("header") || Astro.slots.has("icon");
+  title || description || headerHtml || Astro.slots.has("icon");
 ---
 
 <div
@@ -79,8 +86,8 @@ const showHeader =
           <slot name="content" />
         ) : showHeader ? (
           <div class:list={["modal-header", headerClass]}>
-            {Astro.slots.has("header") ? (
-              <slot name="header" />
+            {headerHtml ? (
+              <Fragment set:html={headerHtml} />
             ) : (
               <>
                 <slot name="icon" />
@@ -102,9 +109,9 @@ const showHeader =
       }
       {rawContent ? null : <div class:list={["modal-body", bodyClass]}><slot /></div>}
       {
-        !rawContent && Astro.slots.has("footer") ? (
+        footerHtml ? (
           <div class="modal-footer">
-            <slot name="footer" />
+            <Fragment set:html={footerHtml} />
           </div>
         ) : null
       }
