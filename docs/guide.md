@@ -26,7 +26,7 @@ For a short overview, see the [README](../README.md).
 
 `@wpmoo/astro` composes Astro pages from the published `@wpmoo/ui@2.3.0` CSS, state script, and ESM components. Its package has 47 public component wrappers, a primitive Layout and a complete SiteLayout, four shared includes, three generic views, pure configuration and plugin-descriptor entrypoints, Page/Post descriptors, schemas, native queries and specialized views, and three CSS/runtime entrypoints. The demonstration routes stay in this repository and are not packed.
 
-`@wpmoo/astro` is licensed under the [MIT license](../packages/astro/LICENSE). It is the reusable foundation for independently licensed themes and extensions. The package remains marked `private` until a separate release decision. Third-party dependencies, including `@wpmoo/ui`, retain their own licenses.
+`@wpmoo/astro` is licensed under the [MIT license](../packages/astro/LICENSE). It is the reusable foundation for independently licensed themes and extensions. The release workflow publishes the SDK from `packages/astro`. Third-party dependencies, including `@wpmoo/ui`, retain their own licenses.
 
 ## Default site and minimal starter
 
@@ -686,14 +686,13 @@ not clone the page body or the aside for mobile and desktop.
 
 Use Node.js `22.12.0` or newer and the certified Astro `7.3.8`.
 
-After the adapter is published, install it in an Astro application:
+Install the SDK and its supported peer in an Astro application.
 
 ```bash
 npm install @wpmoo/astro astro@7.3.8
 ```
 
-The current `0.1.1` candidate is unpublished. To evaluate it now, install a
-reviewed local archive instead of assuming that npm serves this candidate:
+To test a specific build before release, install its exact archive.
 
 ```bash
 npm install /absolute/path/wpmoo-astro-0.1.1.tgz astro@7.3.8
@@ -922,7 +921,7 @@ Public Typography semantic roles remain unchanged. Full content-region replaceme
 
 `formatDate(date, { lang, style, formatter? })` returns display text. Named styles use `Intl.DateTimeFormat` with UTC; `iso` returns `YYYY-MM-DD`. Generic Archive/Loop and Post Single accept display `lang` and a trusted caller `dateFormatter` function. Specialized Page/Post Archive and Loop retain `lang` for canonical URL normalization and add `dateLang` for display (default: `lang`). Built-in Post Archive passes the site's canonical default language to link generation and the resolved Archive language to date display. A view/entry display preference does not change generated route identity. The function receives a Date copy and must return text; Astro escapes that text. The original ISO `datetime`, publication instant and status remain unchanged. Functions are caller code, never frontmatter. Explicit legacy `emptyText`, `titleVariant`, ARIA text or date formatter props take precedence over the corresponding part fallback.
 
-The unpublished SDK includes `parts` in normalized output. Existing authored fields retain their meaning. The maintainer accepted the configurable spacing foundation on 2026-10-01; positive browser contracts cover inherited Layout spacing, a Contact-only override and independent heading/item gaps. The 2026-10-05 catalog appearance trial adds the responsive insets and quieter header, list and footer defaults above using existing Moo UI and Bootstrap features. Single and Archive use Moo's registered available-width Page grid: full width on narrow rails, nine columns from the `md` content threshold and eight from `xl`. Layout retains all content insets. Single prose uses Bootstrap `lh-lg` and `text-body-secondary`; dates use muted small text; Loop links use the native Bootstrap underline helpers. The header uses the existing `headerWidth: 'fluid'` option. Sidebar and its include expose the published Core brand subtitle anatomy through `brandSubtitle`; `brandIcon` accepts `blocks` (default), `panel-left`, `layout-grid` or `file-text`. The direct starter supplies translated subtitles and selects dark mode for this comparison. The catalog's Geist font and 15px/1.75 prose require a separate CSS exception; neither is included in this candidate. The maintainer accepted the SDK-owned default site on 2026-10-06, including sidebar, responsive content spacing, term links and header controls; its default contracts now reflect that acceptance. Historical spacing acceptance does not certify this new appearance, a finished theme design or release compatibility.
+The SDK includes `parts` in normalized output. Existing authored fields retain their meaning. The maintainer accepted the configurable spacing foundation on 2026-10-01; positive browser contracts cover inherited Layout spacing, a Contact-only override and independent heading/item gaps. The 2026-10-05 catalog appearance trial adds the responsive insets and quieter header, list and footer defaults above using existing Moo UI and Bootstrap features. Single and Archive use Moo's registered available-width Page grid: full width on narrow rails, nine columns from the `md` content threshold and eight from `xl`. Layout retains all content insets. Single prose uses Bootstrap `lh-lg` and `text-body-secondary`; dates use muted small text; Loop links use the native Bootstrap underline helpers. The header uses the existing `headerWidth: 'fluid'` option. Sidebar and its include expose the published Core brand subtitle anatomy through `brandSubtitle`; `brandIcon` accepts `blocks` (default), `panel-left`, `layout-grid` or `file-text`. The direct starter supplies translated subtitles and selects dark mode for this comparison. The catalog's Geist font and 15px/1.75 prose require a separate CSS exception; neither is included in this candidate. The maintainer accepted the SDK-owned default site on 2026-10-06, including sidebar, responsive content spacing, term links and header controls; its default contracts now reflect that acceptance. Historical spacing acceptance does not certify this new appearance, a finished theme design or release compatibility.
 
 `@wpmoo/astro/plugins` exports `definePlugin`. Its versioned descriptor records a content type, declared local source, Single route ownership, and optional navigation as validated immutable data. Defining a plugin performs no file load, content query, route injection, or UI initialization. The root `moo()` integration activates the supplied descriptors. Omitting `plugins` selects `page()` plus `post()` and requires both native collections. An explicit list replaces the defaults: `[page()]` needs only Page, `[post()]` needs only Post, and `[]` adds no content routes or collection requirements. `page({ routes: { single: "host" } })` makes the host supply its own `src/pages/[...slug].astro` using the public query and view helpers.
 
@@ -2096,9 +2095,9 @@ Moo appearance, components, runtime, default site shell and content routes.
 The project owns configuration, authored content, taxonomy data and assets.
 It needs no copied Layout, views, navigation builder or per-language route tree.
 
-Once the selected SDK version is published, use normal `npm install`,
-`npm run check`, `npm run build` and `npm run dev` in the starter. The current
-unpublished phase uses an external prepared copy with the exact SDK archive:
+Use `npm install`, `npm run check`, `npm run build` and `npm run dev`
+in a Starter that selects a published SDK version. For a pre-release build,
+prepare an external copy with the exact SDK archive.
 
 ```bash
 node scripts/prepare_astro_starter.mjs \
@@ -2115,8 +2114,8 @@ or basename contains spaces. Its optional external lock seed preserves verified 
 versions when an offline cache contains tarballs without package metadata.
 From the prepared site, install using `npm ci --offline --strict-peer-deps
 --ignore-scripts --cache /absolute/primed-cache`, then run its check/build/dev
-commands. Edit the starter's original source and reprepare a fresh copy to refresh
-this unpublished preview; normal development after publication runs in the site.
+commands. Edit the Starter source and prepare a fresh copy to refresh an archive preview.
+With a registry dependency, edit and run the site directly.
 
 `src/config.js` sets the active languages and main language, which has no URL
 prefix. The SDK projects each plugin-owned native route into those languages.

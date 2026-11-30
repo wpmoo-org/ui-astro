@@ -161,6 +161,7 @@ export function starterRoutes(profile) {
       sector: "foundation",
       sectorDevelopment: "development",
       native: "native-action",
+      sitemap: "sitemap",
       error: "404",
     },
     de: {
@@ -182,6 +183,7 @@ export function starterRoutes(profile) {
       sector: "grundlagen",
       sectorDevelopment: "entwicklung",
       native: "native-action",
+      sitemap: "sitemap",
       error: "404",
     },
   };
@@ -330,6 +332,7 @@ export function inspectStarterHtml(html, route, routes, inset) {
   }
   for (const anchor of anchors) {
     if (!anchor.href || anchor.href.startsWith("#")) continue;
+    if (route.key === "sitemap" && anchor.href === "/sitemap.xml") continue;
     assert.ok(
       urls.has(anchor.href),
       `link has no emitted target: ${anchor.href}`,
@@ -521,12 +524,17 @@ export function inspectStarterHtml(html, route, routes, inset) {
   } else if (["announcement", "update"].includes(route.key)) {
     assert.equal(dates.length, 1, "published ISO date retained");
   }
-  for (const date of dates)
-    assert.equal(
-      date,
-      "2026-10-01T10:00:00.000Z",
-      "display language must preserve ISO time",
-    );
+  if (route.key === "sitemap") {
+    assert.ok(/<h1\b[^>]*>Sitemap<\/h1>/u.test(html), "sitemap heading");
+    const xmlLabel = route.locale === "de" ? "XML-Sitemap" : "XML sitemap";
+    assert.ok(anchors.some((a) => a.href === "/sitemap.xml" && a.text === xmlLabel), "XML sitemap link");
+    const listed = anchors.filter((a) => a.class?.split(" ").includes("text-break"));
+    const expected = Object.values(routes).filter((r) => r.locale === route.locale && r.key !== "error");
+    assert.deepEqual(listed.map((a) => a.href).sort(), expected.map((r) => r.href).sort(), "sitemap membership");
+    for (const date of dates) assert.equal(new Date(date).toISOString(), date, "sitemap ISO lastmod");
+  } else {
+    for (const date of dates) assert.equal(date, "2026-10-01T10:00:00.000Z", "display language must preserve ISO time");
+  }
   return {
     href: route.href,
     locale: route.locale,

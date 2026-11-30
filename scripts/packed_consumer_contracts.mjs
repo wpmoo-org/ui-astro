@@ -371,7 +371,8 @@ export function assertThemeOutput({ home, contact, guide }) {
     }
   }
   for (const html of [contact, guide]) {
-    if (!html.includes('<header class="bg-body-tertiary border-bottom">')) {
+    const classes = html.match(/<header\b[^>]*\bclass="([^"]*)"[^>]*>/u)?.[1].split(/\s+/u) ?? [];
+    if (!classes.includes("bg-body-tertiary") || !classes.includes("border-bottom")) {
       throw new Error(
         "Theme Header preferences must reach both built-in Page routes",
       );

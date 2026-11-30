@@ -518,6 +518,8 @@ export async function verifyPackedConsumer({
     "none",
     "--read-only",
     "--cap-drop=ALL",
+    // The host runner owns the writable proof bind mount.
+    ...(process.platform === "linux" ? ["--user", `${process.getuid()}:${process.getgid()}`, "--env", "HOME=/tmp"] : []),
     "--security-opt",
     "no-new-privileges",
     "--tmpfs",

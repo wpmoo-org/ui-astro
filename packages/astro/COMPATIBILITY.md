@@ -1,6 +1,6 @@
 # Compatibility and local certification
 
-`@wpmoo/astro` 0.1.1 is an unpublished MIT package. Its public integration,
+`@wpmoo/astro` 0.1.1 is licensed under MIT. Its public integration,
 component, content and theme contracts use exact dependency pins; dated proof
 records identify which archive/version pairs were validated. A broader Astro
 peer range requires new certification and migration evidence before it is
@@ -11,7 +11,7 @@ advertised.
 | Dependency or contract   | Version     | Ownership                                                                     |
 | ------------------------ | ----------- | ----------------------------------------------------------------------------- |
 | Astro                    | 7.3.8       | One exact host peer; also the local development dependency                    |
-| Moo UI                   | 1.3.0       | Published registry archive; exact integrity and exported target hashes       |
+| Moo UI                   | 2.3.0       | Published registry archive; exact integrity and exported target hashes       |
 | Bootstrap                | 5.3.8       | Exact runtime dependency                                                      |
 | Plugin API               | 1           | Built-in and separately packaged descriptors                                  |
 | Node                     | >=22.12.0   | Declared minimum; historical 22.12.0 proof, current validation on 22.23.2     |
@@ -497,11 +497,9 @@ changes require a breaking decision and migration. Before `1.0.0`, record exact
 before/after versions and the breaking pre-1.0 release decision; an incompatible
 change must never be presented as a patch.
 
-The candidate remains `private: true`. Certification, visible acceptance,
-scoped source/handoff commits and the publication decision are distinct gates.
-This runbook publishes no package, rewrites no authored content and installs no
-CMS. A later release records its final artifact and successful commands without
-claiming the unfinished broader host/editor matrix.
+Each SDK release certifies its archive against twelve independent consumers
+and six Starter profiles before publishing that same file to npm. The tagged
+GitHub Actions run records its exact package integrity and test results.
 
 ## Shared Table of Contents
 
@@ -509,8 +507,8 @@ The SDK consumes published `@wpmoo/ui@2.3.0` with exact registry integrity and
 exported target hashes. Stable release validation rejects local development
 pins, file dependencies and changed Core bytes. The earlier private intake is
 retained in `contracts/ui-1.1.0-dev.1-package.json` as historical provenance.
-The Astro SDK itself remains private and unpublished; this dependency intake
-does not establish a new full consumer or rendered certification.
+The release workflow verifies the consumer and Starter profiles against each
+new SDK archive.
 
 `components/TableOfContents.astro` accepts plain `items` with `targetId` and
 `label`, a unique `id`, `presentation` (`list` or `compact`), localized `label`

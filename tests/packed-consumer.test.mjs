@@ -314,13 +314,17 @@ test("independent Page output requires two published routes and excludes draft",
 
 test("independent theme evidence requires inherited utilities and one isolated replacement", () => {
   const rail = (tokens) => `<div class="${tokens}" data-page-container></div>`;
-  const header = '<header class="bg-body-tertiary border-bottom">';
+  const header = '<header class="position-relative z-3 bg-body-tertiary border-bottom">';
   const output = {
     home: rail("container-xl py-3 py-md-5"),
     contact: header + rail("container-lg"),
     guide: header + rail("container-xl py-3 py-md-5"),
   };
   assert.doesNotThrow(() => assertThemeOutput(output));
+  assert.throws(
+    () => assertThemeOutput({ ...output, guide: output.guide.replace("border-bottom", "border-bottom-0") }),
+    /Header preferences/,
+  );
   assert.throws(
     () =>
       assertThemeOutput({

@@ -1,0 +1,77 @@
+name: Create SDK release tag
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: astro-release-tag-main
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    if: github.repository == 'wpmoo-org/ui-astro' && github.ref == 'refs/heads/main' && github.ref_protected
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - name: Check out the merged commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Read the public SDK version
+        id: sdk
+        run: |
+          jq --exit-status '.private == true' package.json
+          jq --exit-status '.name == "@wpmoo/astro" and .private == false and .publishConfig.access == "public"' packages/astro/package.json
+          version="$(node -p "require('./packages/astro/package.json').version")"
+          # npm bundles semver; use it without installing another dependency.
+          SEMVER="$(npm root --global)/npm/node_modules/semver" VERSION="$version" \
+            node -e 'if (require(process.env.SEMVER).valid(process.env.VERSION) !== process.env.VERSION) process.exit(1)'
+          git check-ref-format "refs/tags/v$version"
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+
+      - name: Check whether this version already has a tag
+        id: existing
+        env:
+          TAG: ${{ steps.sdk.outputs.tag }}
+        run: |
+          if git show-ref --verify --quiet "refs/tags/$TAG"; then
+            echo 'exists=true' >> "$GITHUB_OUTPUT"
+            echo "$TAG already exists; skipping. Retry publication by dispatching npm-publish.yml from that tag."
+          else
+            echo 'exists=false' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Create a lightweight tag at the merged commit
+        if: steps.existing.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.sdk.outputs.tag }}
+        run: |
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+          # Creating a ref directly makes a lightweight tag and cannot overwrite one.
+          gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
+            -f "ref=refs/tags/$TAG" -f "sha=$GITHUB_SHA"
+
+      - name: Explicitly dispatch publication from the new tag
+        if: steps.existing.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.sdk.outputs.tag }}
+        run: |
+          # GITHUB_TOKEN tag creation does not trigger a downstream push workflow.
+          gh workflow run npm-publish.yml --repo "$GITHUB_REPOSITORY" --ref "$TAG"

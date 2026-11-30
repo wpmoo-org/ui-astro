@@ -13,10 +13,12 @@ import sys
 import tarfile
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 
 
-SDK_SHA = "26777197360fa216c99606864bbde1242da10097063978e069c4e9edc26a2276"
-PINS = {"astro": "7.3.8", "@wpmoo/ui": "1.3.0", "bootstrap": "5.3.8",
+SDK_ROOT = Path(__file__).resolve().parents[1] / "packages" / "astro"
+LEGACY_SDK_SHA = "26777197360fa216c99606864bbde1242da10097063978e069c4e9edc26a2276"
+PINS = {"astro": "7.3.8", "bootstrap": "5.3.8",
         "@astrojs/mdx": "8.0.3", "@astrojs/check": "0.9.10", "typescript": "6.0.3"}
 ARCHIVE_ITEMS = {
     "archive": ("announcement", "update"),
@@ -142,7 +144,7 @@ def routes(profile):
         "tagMdx": ("tag/mdx", "schlagwort/mdx"),
         "tagRelease": ("tag/release", "schlagwort/veroeffentlichung"),
         "sectorDevelopment": ("development", "entwicklung"),
-        "native": ("native-action", "native-action"), "error": ("404", "404"),
+        "native": ("native-action", "native-action"), "sitemap": ("sitemap", "sitemap"), "error": ("404", "404"),
     }
     result = {}
     for key, pair in pairs.items():
@@ -186,6 +188,9 @@ def verify_rendered(directory, profile, inset="py-2"):
         for anchor in doc.anchors:
             href = anchor.get("href", "")
             if not href or href.startswith("#"):
+                continue
+            if route["key"] == "sitemap" and href == "/sitemap.xml":
+                require("sitemap.xml" in actual_files, "XML sitemap target missing")
                 continue
             require(href in by_url, "link has no emitted target: " + href)
             if "sidebar-menu-button" in anchor.get("class", "").split():
@@ -254,7 +259,20 @@ def verify_rendered(directory, profile, inset="py-2"):
             require(len(dates) == len({"announcement", "update"} & set(wanted_keys)), "published item date count differs")
         elif route["key"] in ("announcement", "update"):
             require(len(dates) == 1, "published ISO date missing")
-        require(all(date == "2026-10-01T10:00:00.000Z" for date in dates), "ISO date changed with display locale")
+        if route["key"] == "sitemap":
+            require(re.search(r"<h1\b[^>]*>Sitemap</h1>", html), "sitemap heading differs")
+            label = "XML-Sitemap" if route["locale"] == "de" else "XML sitemap"
+            require(any(a.get("href") == "/sitemap.xml" and a["text"].strip() == label for a in doc.anchors), "XML sitemap link differs")
+            listed = sorted(a["href"] for a in doc.anchors if "text-break" in a.get("class", "").split())
+            wanted = sorted(r["href"] for r in expected.values() if r["locale"] == route["locale"] and r["key"] != "error")
+            require(listed == wanted, "sitemap membership differs")
+            xml = ET.parse(dist / "sitemap.xml")
+            site = "https://starter.example.test"
+            entries = {item.findtext("{*}loc"): item.findtext("{*}lastmod") for item in xml.findall("{*}url")}
+            require(all(site + path in entries for path in wanted), "XML sitemap URL missing")
+            require(sorted(dates) == sorted(entries[site + path] for path in wanted if entries[site + path]), "sitemap dates differ from XML")
+        else:
+            require(all(date == "2026-10-01T10:00:00.000Z" for date in dates), "ISO date changed with display locale")
         observations[name] = {"href": route["href"], "locale": route["locale"], "canonical": canonical[0] if canonical else None,
                               "alternates": [{"locale": locale, "href": href} for locale, href in sorted(alternates.items())],
                               "links": sorted(a["href"] for a in doc.anchors if a.get("href")), "dates": dates, "items": items, "termLinks": term_links,
@@ -275,9 +293,17 @@ def verify_archives(root, artifacts):
             require(len(actual) == len(members) and actual == record["files"], "actual archive inventory differs")
             manifest = json.loads(archive.extractfile("package/package.json").read())
             require(manifest == record["manifest"], "archive manifest differs")
-        require(manifest["private"] and manifest["license"] == "MIT", "private MIT package required")
-        if name == "@wpmoo/astro":
-            require(record["sha256"] == SDK_SHA and len(actual) == 169, "foundation archive checkpoint differs")
+        require(name == manifest["name"] == "@wpmoo/astro" and manifest["license"] == "MIT", "MIT SDK required")
+        if record["sha256"] == LEGACY_SDK_SHA:
+            require(manifest["private"] and len(actual) == 169, "historical foundation archive checkpoint differs")
+        else:
+            expected_manifest = read_json(SDK_ROOT / "package.json")
+            surface = read_json(SDK_ROOT / "contracts/astro-public-surface.json")
+            require(manifest == expected_manifest and not manifest.get("private") and
+                    manifest.get("publishConfig", {}).get("access") == "public", "public SDK manifest differs")
+            require(manifest["exports"] == surface["exports"], "public SDK exports differ")
+            expected = {name: sha(owned(SDK_ROOT, name)) for name in surface["files"]}
+            require(actual == expected, "foundation archive checkpoint differs")
 
 
 
@@ -294,7 +320,9 @@ def verify_profile(root, profile, artifacts, inset="py-2"):
     require("@wpmoo/astro-theme-starter" not in manifest["dependencies"] and "node_modules/@wpmoo/astro-theme-starter" not in lock["packages"], "theme dependency forbidden")
     require(all(not item.get("link") for item in lock["packages"].values()), "workspace link forbidden")
     require("workspaces" not in manifest and lock["lockfileVersion"] == 3, "independent npm lock required")
-    for name, version in PINS.items():
+    historical = artifacts["@wpmoo/astro"]["sha256"] == LEGACY_SDK_SHA
+    core_version = "1.3.0" if historical else read_json(SDK_ROOT / "package.json")["dependencies"]["@wpmoo/ui"]
+    for name, version in {**PINS, "@wpmoo/ui": core_version}.items():
         require(lock["packages"]["node_modules/" + name]["version"] == version, "dependency pin differs")
     for name, artifact in artifacts.items():
         expected = "file:../" + artifact["filename"]
@@ -310,8 +338,11 @@ def verify_profile(root, profile, artifacts, inset="py-2"):
         exports = profile["installed"]["packages"][name]["exports"]
         require(set(exports) == {name if key == "." else name + "/" + key[2:] for key in artifact["manifest"]["exports"]}, "public SDK export coverage incomplete")
         require(profile["installed"]["packages"][name]["files"] == artifact["files"], "installed byte receipt differs")
-    published = read_json(directory / "node_modules/@wpmoo/astro/contracts/ui-1.3.0-package.json")
-    require(published["version"] == "1.3.0", "published Core pin differs")
+    ledger = f"contracts/ui-{core_version}-package.json"
+    published = read_json(directory / "node_modules/@wpmoo/astro" / ledger)
+    require(published["version"] == core_version, "published Core pin differs")
+    if not historical:
+        require(published == read_json(SDK_ROOT / ledger), "Core ledger differs from checkout")
     for specifier, record in published["exports"].items():
         path = directory / "node_modules/@wpmoo/ui" / record["target"]
         require(sha(path) == record["sha256"] == profile["installed"]["core_files"][specifier], "actual Core public bytes differ")
