@@ -214,7 +214,7 @@ const metadata = { title: "${title}", canonical, openGraph: { url: canonical }, 
   await write(root, "src/pages/about.astro", hostPage("About", "/about/"));
 }
 
-async function linkSdk(root) {
+export async function linkSdk(root) {
   await mkdir(join(root, "node_modules/@wpmoo"), { recursive: true });
   for (const name of await readdir(join(sdk, "node_modules"))) {
     if (name === "@wpmoo") continue;

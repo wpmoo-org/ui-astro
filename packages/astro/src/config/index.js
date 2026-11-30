@@ -173,6 +173,7 @@ const partsSchema = z.strictObject({
   pageHeader: z
     .strictObject({
       alignment: z.enum(["start", "center", "end"]).optional(),
+      cover: z.enum(["before", "after"]).optional(),
       utilities: utilities.optional(),
       breadcrumbUtilities: utilities.optional(),
       breadcrumbLabel: accessibleLabel.optional(),
@@ -240,6 +241,7 @@ const partDefaults = {
   },
   pageHeader: {
     alignment: "start",
+    cover: "after",
     utilities: ["d-flex", "flex-column", "gap-3", "mb-4"],
     breadcrumbUtilities: ["mb-0", "small"],
     breadcrumbLabel: "Breadcrumb",

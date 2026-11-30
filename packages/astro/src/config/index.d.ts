@@ -126,6 +126,8 @@ interface HeaderPartInput {
 }
 interface PageHeaderPartBase {
   alignment?: "start" | "center" | "end";
+  /** Single's cover image before or after the page header (default "after"). */
+  cover?: "before" | "after";
   utilities?: readonly UtilityToken[];
   breadcrumbUtilities?: readonly UtilityToken[];
   breadcrumbLabel?: string;

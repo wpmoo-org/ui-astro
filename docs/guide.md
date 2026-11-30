@@ -910,6 +910,7 @@ Layout applies `parts.content.utilities` exactly once, on the existing `data-pag
 | `header` copy    | `toggleLabel`, `navigationLabel`: English fallback; `skipLabel`: no resolved default, Layout uses built-in `en`/`de` copy by page `lang` (English for other languages); explicit host translations win |
 | `pageHeader`     | `utilities: ['d-flex', 'flex-column', 'gap-3', 'mb-4']`; `titleUtilities: ['mb-0']`; `descriptionUtilities: []`; `descriptionVariant: 'page-description'` or `'muted'`                                                                               |
 | `pageHeader` alignment | `alignment: 'start'` (default), `'center'` or `'end'`; inherited through all existing preference layers |
+| `pageHeader` cover | `cover: 'after'` (default) or `'before'`: where Single renders an entry's cover image relative to its page header |
 | `pageHeader` breadcrumb | `breadcrumbUtilities: ['mb-0', 'small']`; accessible `breadcrumbLabel: 'Breadcrumb'`, with explicit host translations |
 | `loop`           | `utilities: ['list-unstyled', 'mb-0']`; `itemUtilities: ['d-flex', 'flex-column', 'gap-2', 'py-4', 'border-bottom']`; `titleUtilities: ['mb-0']`; `descriptionUtilities: ['text-body-secondary', 'mb-0']`; `emptyUtilities: ['text-body-secondary']` |
 | `loop` display   | `titleVariant: 'section-title'` or `'subsection-title'`; `dateStyle: 'iso'` (default), `'short'`, `'medium'`, `'long'`, `'full'`; `emptyText`, `pageEmptyText`, `postEmptyText`, `pageTitle`, `postTitle`                                            |
