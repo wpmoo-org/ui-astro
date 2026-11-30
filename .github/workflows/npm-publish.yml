@@ -29,6 +29,7 @@ jobs:
       npm_tag: ${{ steps.sdk.outputs.npm_tag }}
       release: ${{ steps.sdk.outputs.release }}
       commit: ${{ steps.sdk.outputs.commit }}
+      registered: ${{ steps.registry.outputs.registered }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -60,6 +61,32 @@ jobs:
           echo "npm_tag=$npm_tag" >> "$GITHUB_OUTPUT"
           echo "release=$release" >> "$GITHUB_OUTPUT"
           echo "commit=$commit" >> "$GITHUB_OUTPUT"
+
+      - name: Check whether npm has registered the SDK
+        id: registry
+        if: steps.sdk.outputs.release == 'true'
+        run: |
+          status="$(curl --silent --show-error --retry 4 \
+            --output "$RUNNER_TEMP/npm-package.json" --write-out '%{http_code}' \
+            'https://registry.npmjs.org/@wpmoo%2Fastro')"
+          case "$status" in
+            200)
+              jq --exit-status '.name == "@wpmoo/astro"' "$RUNNER_TEMP/npm-package.json"
+              echo 'registered=true' >> "$GITHUB_OUTPUT"
+              ;;
+            404)
+              echo 'registered=false' >> "$GITHUB_OUTPUT"
+              echo '::notice::First publication requires an @wpmoo maintainer. See the run summary.'
+              {
+                echo '### First npm publication awaits maintainer setup'
+                echo
+                echo 'After certification passes, download the certified SDK tarball from this run.'
+                echo 'Stage it with `npm stage publish ./wpmoo-astro-<version>.tgz --access public` and approve it with 2FA.'
+                echo 'Configure direct trusted publishing for `wpmoo-org/ui-astro` and `npm-publish.yml`, then dispatch this workflow again from the same tag.'
+              } >> "$GITHUB_STEP_SUMMARY"
+              ;;
+            *) echo "npm package lookup failed with HTTP $status." >&2; exit 1 ;;
+          esac
 
   tests:
     needs: resolve
@@ -153,7 +180,7 @@ jobs:
 
   publish:
     needs: [resolve, tests, certify]
-    if: needs.resolve.outputs.release == 'true' && github.repository == 'wpmoo-org/ui-astro' && github.ref_type == 'tag' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    if: needs.resolve.outputs.release == 'true' && needs.resolve.outputs.registered == 'true' && github.repository == 'wpmoo-org/ui-astro' && github.ref_type == 'tag' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     concurrency:
