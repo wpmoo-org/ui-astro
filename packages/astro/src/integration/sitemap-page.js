@@ -192,13 +192,18 @@ function templateError(source, what, routeOwner = "plugin") {
 }
 
 // The element around index: from the last "<tag" before it to the first
-// "</tag>" after it.
+// "</tag>" after it. Both searches run on html itself: lowercasing a copy
+// can change its length (Turkish "İ" becomes two code units), which moved
+// the close index whenever such text came before the element, e.g. in the
+// header navigation.
 function enclosing(html, index, tag) {
   let start = -1;
   for (const match of html.slice(0, index).matchAll(new RegExp(`<${tag}[\\s>]`, "giu")))
     start = match.index;
-  const close = html.toLowerCase().indexOf(`</${tag}>`, index);
-  return start < 0 || close < 0 ? null : { start, end: close + tag.length + 3 };
+  const closer = new RegExp(`</${tag}>`, "giu");
+  closer.lastIndex = index;
+  const close = closer.exec(html);
+  return start < 0 || !close ? null : { start, end: close.index + close[0].length };
 }
 
 /**

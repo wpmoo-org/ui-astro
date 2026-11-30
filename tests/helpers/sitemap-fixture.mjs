@@ -39,7 +39,7 @@ const slugOf = (text) =>
     .replace(/^-|-$/gu, "");
 
 /** Write the fixture site into root, linking the SDK and its dependencies. */
-export async function createSitemapFixture(root, { base = "/", outDir } = {}) {
+export async function createSitemapFixture(root, { base = "/", outDir, sidebar } = {}) {
   await linkSdk(root);
   await write(root, "package.json", JSON.stringify({ private: true, type: "module" }));
   await write(
@@ -49,7 +49,7 @@ export async function createSitemapFixture(root, { base = "/", outDir } = {}) {
 import moo from "@wpmoo/astro";
 import { page } from "@wpmoo/astro/plugins/page";
 export default defineConfig({ site: "${fixtureSite}", base: ${JSON.stringify(base)}, trailingSlash: "always", cacheDir: "./.astro-cache",${outDir ? ` outDir: ${JSON.stringify(outDir)},` : ""}
-  integrations: [moo({ site: { brand: "Fixture e.V.", organization: { name: "Fixture e.V." }, defaults: { lang: "de" } }, plugins: [page()] })] });`,
+  integrations: [moo({ site: { brand: "Fixture e.V.", organization: { name: "Fixture e.V." }, defaults: { lang: "de"${sidebar ? `, sidebar: ${JSON.stringify(sidebar)}` : ""} } }, plugins: [page()] })] });`,
   );
   await write(
     root,

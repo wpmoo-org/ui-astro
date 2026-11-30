@@ -138,6 +138,19 @@ test("rows clone the rendered row; no description drops its element; no date sho
   assert.equal(displayDate("2026-05-06T01:02:03+02:00"), "2026-05-06");
 });
 
+test("text whose lowercase is longer (Turkish İ) before the template does not shift the lookup", () => {
+  // A header navigation renders such labels above the page content.
+  const nav = '<header><nav><a href="/iletisim/">İletişim</a> <a href="/i/">İçerik İndeksi</a></nav></header>';
+  const html = fillSitemapPage(template().replace("<main>", `${nav}<main>`), {
+    nonce,
+    groups: [{ id: "sitemap-a", label: "A", pages: [{ href: "/", title: "Home", description: "", lastmod: undefined }] }],
+  });
+  assert.ok(html.includes(nav));
+  assert.match(html, /<p>This page lists all 1 public pages\.<\/p><section aria-labelledby="sitemap-a">/u);
+  assert.doesNotMatch(html, /MOO_SITEMAP_/u);
+  assert.equal(countRenderedRows(html, ["sitemap-a"]), 1);
+});
+
 test("a missing template fails loudly instead of leaving the page empty", () => {
   const groups = [{ id: "sitemap-a", label: "A", pages: [{ href: "/", title: "Home" }] }];
   assert.throws(() => fillSitemapPage(page("<title>x</title>"), { nonce, groups, source: "/sitemap/" }), /HTML sitemap \/sitemap\/ has no template group.*htmlSitemap: false/u);
