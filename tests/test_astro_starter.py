@@ -82,11 +82,24 @@ class Document(HTMLParser):
         self.in_taxonomies = False
         self.taxonomy_metadata_count = 0
         self.container_ids = []
+        self.in_table_body = False
+        self.table_row = None
+        self.table_rows = []
         self.feed(html)
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
         self.tags.append((tag, attrs))
+        if tag == "tbody":
+            self.in_table_body = True
+        elif tag == "tr" and self.in_table_body:
+            self.table_row = {"urls": [], "dates": []}
+            self.table_rows.append(self.table_row)
+        elif self.table_row is not None:
+            if tag == "a" and "text-break" in attrs.get("class", "").split():
+                self.table_row["urls"].append(attrs.get("href"))
+            elif tag == "time":
+                self.table_row["dates"].append(attrs.get("datetime"))
         if tag in ("div", "ul"):
             self.container_ids.append(attrs.get("id"))
         if tag == "main":
@@ -105,6 +118,10 @@ class Document(HTMLParser):
             self.anchor["paragraph"] = True
 
     def handle_endtag(self, tag):
+        if tag == "tbody":
+            self.in_table_body = False
+        if tag in ("tr", "tbody"):
+            self.table_row = None
         if tag == "a":
             self.anchor = None
         if tag in ("div", "ul") and self.container_ids:
@@ -281,7 +298,16 @@ def verify_rendered(directory, profile, inset="py-2"):
             site = "https://starter.example.test"
             entries = {item.findtext("{*}loc"): item.findtext("{*}lastmod") for item in xml.findall("{*}url")}
             require(all(site + path in entries for path in wanted), "XML sitemap URL missing")
-            require(sorted(dates) == sorted(entries[site + path] for path in wanted if entries[site + path]), "sitemap dates differ from XML")
+            row_dates = {}
+            for row in doc.table_rows:
+                require(len(row["urls"]) == 1, "one URL required in each sitemap row")
+                href = row["urls"][0]
+                require(href not in row_dates, "duplicate sitemap row URL")
+                row_dates[href] = row["dates"]
+            for href in wanted:
+                lastmod = entries[site + href]
+                require(row_dates.get(href) == ([lastmod] if lastmod else []), "sitemap row lastmod differs from XML: " + href)
+            require(sum(len(values) for values in row_dates.values()) == len(dates), "sitemap date outside a URL row")
         else:
             require(all(date == "2026-10-01T10:00:00.000Z" for date in dates), "ISO date changed with display locale")
         observations[name] = {"href": route["href"], "locale": route["locale"], "canonical": canonical[0] if canonical else None,
@@ -305,8 +331,8 @@ def verify_archives(root, artifacts):
             manifest = json.loads(archive.extractfile("package/package.json").read())
             require(manifest == record["manifest"], "archive manifest differs")
         require(name == manifest["name"] == "@wpmoo/astro" and manifest["license"] == "MIT", "MIT SDK required")
-        if record["sha256"] == LEGACY_SDK_SHA:
-            require(manifest["private"] and len(actual) == 169, "historical foundation archive checkpoint differs")
+        if manifest.get("private") is True:
+            require(record["sha256"] == LEGACY_SDK_SHA and len(actual) == 169, "historical foundation archive checkpoint differs")
         else:
             expected_manifest = read_json(SDK_ROOT / "package.json")
             surface = read_json(SDK_ROOT / "contracts/astro-public-surface.json")
@@ -427,6 +453,18 @@ class StarterTests(unittest.TestCase):
             with self.assertRaisesRegex(AssertionError, diagnostic):
                 verify_rendered(directory, profile)
 
+
+    def test_swapped_sitemap_dates_are_rejected_after_hash_rebinding(self):
+        def swap_dates(html):
+            # The announcement has a lastmod; About has none. Keep the two cell contents intact.
+            cell = re.compile(r'(<a class="text-break" href="(?:/about|/blog/announcement)">.*?</td>\s*<td\b[^>]*>)(.*?)(</td>)', re.DOTALL)
+            values = [match[2] for match in cell.finditer(html)]
+            self.assertEqual(len(values), 2)
+            self.assertEqual(sum("<time " in value for value in values), 1)
+            swapped = iter(reversed(values))
+            return cell.sub(lambda match: match[1] + next(swapped) + match[3], html)
+
+        self.mutate("sitemap/index.html", swap_dates, "sitemap row lastmod differs from XML")
 
     def test_wrong_translated_href_is_rejected_after_hash_rebinding(self):
         self.mutate("about/index.html", lambda html: html.replace('href="/de/ueber-uns"', 'href="/de/about"'), "link has no emitted target")

@@ -14,7 +14,7 @@ defaults:
 
 concurrency:
   group: astro-release-tag-main
-  cancel-in-progress: false
+  queue: max
 
 jobs:
   tag:

@@ -3,6 +3,7 @@ name: Certify and publish SDK
 on:
   pull_request:
     branches: [main]
+    paths-ignore: ['docs/**']
   push:
     tags: ['v*']
   # Select an existing version tag to publish/retry; branch dispatches only certify.
@@ -155,6 +156,9 @@ jobs:
     if: needs.resolve.outputs.release == 'true' && github.repository == 'wpmoo-org/ui-astro' && github.ref_type == 'tag' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    concurrency:
+      group: astro-publish-${{ needs.resolve.outputs.npm_tag }}
+      queue: max
     permissions:
       contents: read
       id-token: write
@@ -205,6 +209,23 @@ jobs:
           else
             status=$?
             test "$status" = 3
+            if [ "$NPM_TAG" = latest ]; then
+              status="$(curl --silent --show-error --retry 4 --header 'Cache-Control: no-cache' \
+                --output "$RUNNER_TEMP/npm-latest.json" --write-out '%{http_code}' \
+                'https://registry.npmjs.org/@wpmoo%2Fastro/latest')"
+              case "$status" in
+                200)
+                  current="$(jq --exit-status --raw-output 'select(.name == "@wpmoo/astro").version' "$RUNNER_TEMP/npm-latest.json")"
+                  CURRENT="$current" SEMVER="$(npm root --global)/npm/node_modules/semver" node -e '
+                    const semver = require(process.env.SEMVER);
+                    if (semver.lt(process.env.VERSION, process.env.CURRENT)) {
+                      throw new Error(`Publishing ${process.env.VERSION} would roll latest back from ${process.env.CURRENT}`);
+                    }'
+                  ;;
+                404) echo 'The registry has no latest version. First-time setup is documented in the release guide.' ;;
+                *) echo "Registry latest lookup failed with HTTP $status." >&2; exit 1 ;;
+              esac
+            fi
             npm publish "$RUNNER_TEMP/certified-package/wpmoo-astro-$VERSION.tgz" \
               --registry=https://registry.npmjs.org/ --access public --provenance \
               --tag "$NPM_TAG" --ignore-scripts
