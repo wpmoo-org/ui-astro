@@ -1,6 +1,6 @@
 # Compatibility and local certification
 
-`@wpmoo/astro` 0.1.0 is an unpublished MIT package. Its public integration,
+`@wpmoo/astro` 0.1.1 is an unpublished MIT package. Its public integration,
 component, content and theme contracts use exact dependency pins; dated proof
 records identify which archive/version pairs were validated. A broader Astro
 peer range requires new certification and migration evidence before it is
@@ -36,6 +36,11 @@ configuration, not a database or CMS. SSR/admin/editor runtime, remote loaders,
 automatic locale fallbacks and other Astro/MDX combinations require separate
 certification. Plugin `apiVersion: 1` versions descriptors; it does not version
 frontmatter, Layout options, storage or the Astro peer contract.
+
+`moo()` adds `@wpmoo/astro` to `vite.ssr.noExternal` and to Astro 7's separate
+`vite.environments.prerender.resolve.noExternal`, merged with host entries, so
+prerendered host pages can import SDK server APIs (`context`, `seo`, `config`)
+in plain JS; client settings are untouched.
 
 ## Package boundary
 
@@ -155,6 +160,109 @@ certification is recorded separately in the dated parent handoff; prior browser
 and acceptance evidence below remains historical. Live warm-save/browser
 inspection of this URL change was not executed because access was blocked.
 
+## Unpublished SEO robots API
+
+Entries take `seo: { noindex: true }`, and `Layout` and `SiteLayout` take a
+`noindex` prop. Either one writes one
+`<meta name="robots" content="noindex, follow">` and drops JSON-LD. The SDK
+404 route always writes it, and `Layout` now writes it on every error page,
+host-owned ones (`notFound.routeOwner: "host"`) included, which wrote no robots
+meta before: a 404 or 500 response status, or a path after `base` of `404` or
+`500`, alone or behind one configured locale (`/de/404/`, `/500.html`). The
+sitemap scan uses the same rule, so it now also leaves out a locale-prefixed
+`500` page. A host error page that also writes its own robots meta in the
+`head` slot now has two; drop its own. `SeoMetadata.jsonLd` is now optional, so typed
+callers must handle its absence. These are unpublished API changes, not a
+release.
+
+## Unpublished sitemap API
+
+The integration writes `sitemap.xml` and `robots.txt` at build, on by default.
+The list is every built page whose canonical is its own URL under `site` and
+that has no robots `noindex`; alternates and `lastmod` come from the same head
+(`hreflang` links, JSON-LD `dateModified` else `datePublished`). Above 50,000
+URLs `sitemap.xml` is an index of `sitemap-1.xml`, `sitemap-2.xml`, ...
+`site.seo` takes `sitemap?: boolean`, `htmlSitemap?: boolean` and
+`robots?: boolean | { disallow?: string[] }`. With the sitemap on, the build
+also writes `sitemap.xsl` (line 2 of every sitemap file references it) and,
+unless `htmlSitemap: false`, an HTML sitemap page per locale at `/sitemap/`
+(`/de/sitemap/` ...), injected like the 404 route and listed in
+`sitemap.xml`. `moo()` takes a new `sitemap?: { messages?: Record<locale,
+Partial<SitemapMessages>> }` option for that copy (and, since, the page
+owner `routeOwner`, see below); the on/off switches live under `site.seo`. The page's Updated column shows
+the `YYYY-MM-DD` part of `lastmod` in `<time datetime>`; the XML keeps the
+full value. Known limit: the XSL transform has no automated test (no XSLT
+processor in the guest); it was verified once by hand with `xsltproc --nonet`
+on the demo `sitemap.xml` (exit 0, 24 data rows plus header, noindex meta,
+stylesheet link and sitemap page link present). Browsers without XSLT show the
+plain XML, which stays valid. Behavior changes for existing hosts:
+
+- A build with the sitemap on and no Astro `site` fails; set `site` or
+  `site.seo.sitemap: false`.
+- A host `/sitemap/` page (route or public file) at any locale, or a host
+  `public/sitemap.xsl`, fails the build; remove it or set
+  `site.seo.htmlSitemap: false` (the page) or `site.seo.sitemap: false`.
+  With `sitemap.routeOwner: "host"` (below) the host route is required
+  instead; a public file there still fails.
+- A host `public/robots.txt` or `public/sitemap.xml`, a host route for those
+  files, a file already in the output, or another integration named like a
+  sitemap or robots writer (such as `@astrojs/sitemap`) fails the build; turn
+  the SDK output off to keep the other one.
+- An alternate that is not a listed page, a duplicate canonical, or several
+  canonicals on one page fail the build.
+- The default copy of the HTML sitemap page and of `sitemap.xsl` no longer
+  links or mentions sitemaps.org; the page intro links only the XML sitemap
+  (same tab). The `protocolLabel` field and the `{protocol}` placeholder are
+  gone: a host `sitemap.messages` entry with `protocolLabel` fails as
+  unsupported, and an `intro` or `xmlIntro` holding `{protocol}` fails
+  validation; drop the field and the placeholder.
+
+Taking this SDK version:
+
+- A site that already writes its own sitemap or robots.txt, such as the
+  wilhelmstadtschulen theme integration, must remove that writer or turn the
+  SDK output off. Until then the build fails by design.
+- Collision detection by integration name is a heuristic. It cannot see an
+  unnamed integration, or a post-build script that writes these files after
+  the SDK.
+
+Known limits:
+
+- Under a `base`, robots.txt is not at the host root.
+- Sitemaps are split by URL count only, not at the 50 MB size limit.
+
+The proof suites (starter, theme pilot, packed consumers) were not run for
+this change, because the guest has no Docker and no Playwright. They must run
+before any release.
+
+These are unpublished API changes, not a release.
+
+### Host-owned HTML sitemap page
+
+`moo({ sitemap: { routeOwner: "plugin" | "host" } })`, default `"plugin"`
+(validated like `notFound.routeOwner`). With `"host"` the SDK injects no
+sitemap route; each locale's sitemap path (`/sitemap`, `/de/sitemap` ...)
+must be exactly one literal, prerendered host page, otherwise
+`astro:routes:resolved` fails and names every failing locale with its path
+and the expected file (missing, rendered by a dynamic route, owned by
+another integration, an endpoint, not prerendered, several routes). The
+host page places the new public component
+`@wpmoo/astro/blocks/SitemapContent.astro` (the intro and the template group
+the build fills) and reads title, copy, href and locale links with
+`getSitemapOptions(locale)` from the new subpath `@wpmoo/astro/sitemap`. The
+build:done fill is unchanged and applies to host pages: a host page without
+`SitemapContent`, with a changed template or without its own self-canonical
+fails the build with a message naming `SitemapContent`. `SitemapContent`
+itself fails on any other path or while `site.seo.htmlSitemap` is off.
+
+The SDK route now renders its body through `SitemapContent`; the demo's
+`/sitemap/` and `/de/sitemap/` pages, `sitemap.xml` and `sitemap.xsl` are
+byte-identical before and after (sha256 compared). Sites that render through
+their own shell should set `routeOwner: "host"`: the default page uses
+SiteLayout's own chrome, not the site's shell. Existing hosts need no change.
+
+A site with `moo({ plugins: [] })` now builds with the SDK 404 and sitemap routes (`SiteLayout` no longer pulls in the content context; `getSiteChrome` in `src/site/chrome.js` takes its content queries as a second argument); before, such a site failed with "virtual:wpmoo-astro/routes is unavailable before Astro config resolves". This was already broken before `2d90315`; the commit that introduced it was not identified.
+
 ## Local evidence and capability limits
 
 Packed browser inspection covers 24 selected routes across all ten profiles
@@ -195,13 +303,76 @@ stale collection data. Explicit host settings, including `false` and
 `watch: null`, remain authoritative. Source integrity validation stays fatal;
 no replacement loader, private store mutation or request retry is introduced.
 
+## Known issues
+
+- The consent policy table's service privacy link
+  (`blocks/consent/ConsentPolicy.astro`) opens in a new tab without the
+  external-link icon and new-tab hint the workspace rule requires. Follow-up;
+  not fixed.
+
 ## Release intake and upgrade procedure
 
-The current baseline is published Core `1.3.0`, adopted on 2026-10-16.
+The current baseline is published Core `2.3.0`, adopted on 2026-11-11.
 Its registry integrity and all public exported target hashes are recorded in
-`contracts/ui-1.3.0-package.json`. Active SDK and consumer locks use this exact
-archive. The earlier `1.2.1`, `1.2.0`, `1.1.0` and `1.0.0` records retain their original bytes
+`contracts/ui-2.3.0-package.json`. Active SDK and consumer locks use this exact
+archive. `npm audit signatures` verified its registry signature and SLSA
+provenance attestation, built by `.github/workflows/npm-publish.yml` from the
+release tag `v2.3.0` at `9e5d9619cbf8dd72f28b808ce260c36b0d8d361d`; the archive
+SHA-256 is `b3b078f866f61b15575e676bae0a6a689501166a5c013191dcebd51727b9b948`.
+
+Core 2.3.0 preserves the 31 previous export targets and adds `consent.js`
+(ConsentManager, initConsent, consentRevision), also exported from the
+aggregate runtime. Its stylesheets change only by the release banner; the
+Consent block adds no CSS. The Consent blocks import `@wpmoo/ui/consent.js`
+through the typed runtime facade.
+
+Core 2.2.0 preserves the 30 previous export targets and adds
+`image-gallery.js`. Its stylesheet differs from 2.1.0 only by additions: the
+`.ratio-3x2` and `.columns-*` utilities, the Item component, the
+`.gallery-*` rules and the `animate-breathe` utility. ImageGallery now imports
+`@wpmoo/ui/image-gallery.js` and takes its rules from the Core stylesheet; the
+SDK's bridge copies `image-gallery.js` and `image-gallery.css` are removed.
+The Core module is the built form of the source the copy mirrored. Core keeps
+the `.gallery-*` rules inside its `.moo-ui` scope, where the bridge declared
+them globally, and names the slideshow line `.gallery-progress` after the
+Progress rule instead of `.progress.gallery-progress`; a gallery under
+`Layout` or `SiteLayout` computes the same values. VideoPlay's ring now
+breathes for visitors who allow motion, as the block always declared. The
+runtime also carries the Core 2.1.1 fixes for Sidebar flyout keyboard use,
+Combobox, Context Menu, DataTable sorting, the date picker and Chart
+tooltips. The runtime facade forwards the new `ImageGallery` aggregate
+export; the SDK adds no Item wrapper in this intake.
+
+The earlier `2.1.0` record keeps its original bytes; the `2.1.0` intake notes
+follow. Core 2.1.0 preserves the 29 previous export targets and adds
+`password-requirements.js`. Core 2.0.0 externalized Chart.js as an optional
+peer, and the SDK keeps it opt-in: it declares the same optional
+`chart.js >=4.6.1 <5` peer and installs nothing. A host that renders Chart
+installs `chart.js` itself (the demo and packed consumer pin `4.6.1`). The
+aggregate imports `chart.js/auto` only inside the chunk that `loadChart()`
+fetches, so a host without Chart.js still builds and never requests it; a
+chart-free fixture was rebuilt with Chart.js absent to prove this. The CSS adds
+only the owner
+`--moo-heading-font-weight` token (default 600) and the opt-in
+`data-shell-mode="document"` app shell. The SDK adds no wrapper for the new
+modules in this intake.
+
+The earlier `1.5.0` record keeps its original bytes. The `1.5.0` intake notes
+below describe that baseline. The earlier `1.4.3`, `1.4.0`, `1.3.0`, `1.2.1`, `1.2.0`, `1.1.0` and `1.0.0` records retain their original bytes
 and dated evidence; they are not certification of the current intake.
+
+Core1.5.0 preserves the28 previous export targets and adds `floating-panel.js`.
+The exact archive SHA-256 is
+`53a16fb22282264a3a3cdfd2f4980828148d72467387c9d18516b22b12e95c29`.
+The existing runtime facade forwards FloatingPanel with matching lifecycle and
+setVisible typing. This intake adds no Astro FloatingPanel component wrapper;
+visual composition needs its own public contract and consumer proof.
+As in1.4.3, the state script hides the document-native scrollbar independently of
+OverlayScrollbar initialization. This leaves a known intake compatibility gap:
+`overlayScrollbar: false` restores the native indicator on main-content roots,
+but not on the document root used by narrow contained layouts. This candidate
+does not silently redefine the prior native-scrollbar opt-out as certified,
+patch published Core bytes, or add an adapter-only visual workaround.
 
 
 The maintainer approved the exact published Core `1.1.0` intake on 2026-10-10.
@@ -280,6 +451,12 @@ layout import. These are recorded unpublished changes, not compatibility claims
 for an earlier released layout contract. Public Layout/schema/resolver names
 remain unchanged; there is no extra frontmatter version flag.
 
+The skip link text now follows the page language when the host sets no
+`parts.header.skipLabel` and passes no Layout `skipText`: German pages (`de`,
+`de-*`) render "Zum Hauptinhalt springen" instead of "Skip to main content";
+English and other languages are unchanged. Host values win at every level as
+before. Resolved `parts.header.skipLabel` is now absent unless the host set it.
+
 Later extensions preserve the previous released fixtures and replay them
 unchanged. Test the actual new option, omission/inheritance and old-package
 unsupported-field/value diagnostics. Check real callers' exhaustive enum
@@ -328,7 +505,7 @@ claiming the unfinished broader host/editor matrix.
 
 ## Shared Table of Contents
 
-The SDK consumes published `@wpmoo/ui@1.3.0` with exact registry integrity and
+The SDK consumes published `@wpmoo/ui@2.3.0` with exact registry integrity and
 exported target hashes. Stable release validation rejects local development
 pins, file dependencies and changed Core bytes. The earlier private intake is
 retained in `contracts/ui-1.1.0-dev.1-package.json` as historical provenance.

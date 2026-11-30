@@ -207,7 +207,7 @@ function contentType(input, label) {
 }
 
 function navigationItem(input, label, basePath) {
-  record(input, label, ["label", "path", "match"]);
+  record(input, label, ["label", "path", "match", "order"]);
   const text = labelText(input.label, `${label}.label`);
   pathSegments(input.path, `${label}.path`);
   if (
@@ -220,7 +220,17 @@ function navigationItem(input, label, basePath) {
   const match = input.match ?? "exact";
   if (match !== "exact" && match !== "prefix")
     throw new TypeError(`${label}.match is unsupported`);
-  return Object.freeze({ label: text, path: input.path, match });
+  if (
+    input.order !== undefined &&
+    (!Number.isSafeInteger(input.order) || input.order < 0)
+  )
+    throw new TypeError(`${label}.order must be a nonnegative integer`);
+  return Object.freeze({
+    label: text,
+    path: input.path,
+    match,
+    ...(input.order === undefined ? {} : { order: input.order }),
+  });
 }
 
 function uniqueBy(items, key, label) {
@@ -263,8 +273,10 @@ export function definePlugin(input) {
       "plugin.basePath / belongs only to page, and page must own /",
     );
   }
-  if (!Array.isArray(input.contentTypes) || !input.contentTypes.length) {
-    throw new TypeError("plugin.contentTypes must be a nonempty array");
+  // An empty list declares a content-free plugin that owns only its routes and
+  // navigation, such as a landing page.
+  if (!Array.isArray(input.contentTypes)) {
+    throw new TypeError("plugin.contentTypes must be an array");
   }
   if (!Array.isArray(input.routes) || !input.routes.length) {
     throw new TypeError("plugin.routes must be a nonempty array");

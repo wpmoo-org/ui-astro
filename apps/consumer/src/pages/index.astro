@@ -6,11 +6,22 @@ import SiteLayout from "@wpmoo/astro/layouts/SiteLayout.astro";
 import LanguageSwitcher from "@wpmoo/astro/blocks/LanguageSwitcher.astro";
 import TableOfContents from "@wpmoo/astro/blocks/TableOfContents.astro";
 import EntryTaxonomies from "@wpmoo/astro/blocks/EntryTaxonomies.astro";
+import SitemapContent from "@wpmoo/astro/blocks/SitemapContent.astro";
 import ContentFrame from "@wpmoo/astro/layouts/ContentFrame.astro";
 import Placement from "@wpmoo/astro/placements/Placement.astro";
 import { preparePlacements } from "@wpmoo/astro/placements";
 import { contentBlockSchema } from "@wpmoo/astro/placements/content";
 import ThemeToggle from "@wpmoo/astro/blocks/ThemeToggle.astro";
+import SiteHeader from "@wpmoo/astro/blocks/SiteHeader.astro";
+import Carousel from "@wpmoo/astro/blocks/Carousel.astro";
+import ImageGallery from "@wpmoo/astro/blocks/ImageGallery.astro";
+import ConsentManager from "@wpmoo/astro/blocks/ConsentManager.astro";
+import ConsentPlaceholder from "@wpmoo/astro/blocks/ConsentPlaceholder.astro";
+import ConsentPolicy from "@wpmoo/astro/blocks/ConsentPolicy.astro";
+import ConsentSettingsLink from "@wpmoo/astro/blocks/ConsentSettingsLink.astro";
+import { revisionOf } from "@wpmoo/astro/blocks/consent-config.js";
+import VideoDialog from "@wpmoo/astro/blocks/VideoDialog.astro";
+import VideoPlay from "@wpmoo/astro/blocks/VideoPlay.astro";
 import Accordion from "@wpmoo/astro/components/Accordion.astro";
 import Alert from "@wpmoo/astro/components/Alert.astro";
 import AlertDialog from "@wpmoo/astro/components/AlertDialog.astro";
@@ -112,9 +123,10 @@ import Archive from "@wpmoo/astro/views/Archive.astro";
 import Loop from "@wpmoo/astro/views/Loop.astro";
 import NotFound from "@wpmoo/astro/views/NotFound.astro";
 import { getNotFoundOptions } from "@wpmoo/astro/not-found";
+import { getSitemapOptions } from "@wpmoo/astro/sitemap";
 import "@wpmoo/astro/styles.css";
 
-void [SiteLayout, TableOfContents, EntryTaxonomies, ContentFrame, Placement, preparePlacements, contentBlockSchema];
+void [SiteLayout, TableOfContents, EntryTaxonomies, SitemapContent, getSitemapOptions, ContentFrame, Placement, preparePlacements, contentBlockSchema];
 const publicWrappers = [
   Accordion,
   Alert,
@@ -250,6 +262,16 @@ void [
   MooIntegration,
   LanguageSwitcher,
   ThemeToggle,
+  SiteHeader,
+  Carousel,
+  ImageGallery,
+  ConsentManager,
+  ConsentPlaceholder,
+  ConsentPolicy,
+  ConsentSettingsLink,
+  revisionOf,
+  VideoDialog,
+  VideoPlay,
   getPagePaths,
   getPublishedPages,
   configuredPage,
@@ -358,6 +380,8 @@ void [
 <script>
   import "@wpmoo/astro/runtime/bootstrap.js";
   import MooUI from "@wpmoo/astro/runtime/moo-ui.js";
+  import { initConsent } from "@wpmoo/astro/runtime/consent.js";
+  void initConsent;
   void MooUI.Sidebar;
   const disposeSheets = MooUI.initSheets(document);
   window.addEventListener("pagehide", disposeSheets, { once: true });

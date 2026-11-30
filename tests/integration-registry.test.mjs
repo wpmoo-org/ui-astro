@@ -14,9 +14,11 @@ import { defineTaxonomy } from "../packages/astro/src/taxonomies/index.js";
 
 test("omitted plugin selection registers Page and Post, while an explicit list replaces it", () => {
   for (const [input, expected] of [
-    [undefined, ["/[...slug]", "/posts", "/posts/[...slug]", "/404"]],
-    [{ plugins: [page()] }, ["/[...slug]", "/404"]],
-    [{ plugins: [] }, ["/404"]],
+    // The HTML sitemap page is injected with the sitemap on (the default).
+    [undefined, ["/[...slug]", "/posts", "/posts/[...slug]", "/404", "/sitemap"]],
+    [{ plugins: [page()] }, ["/[...slug]", "/404", "/sitemap"]],
+    [{ plugins: [] }, ["/404", "/sitemap"]],
+    [{ plugins: [], site: { seo: { htmlSitemap: false } } }, ["/404"]],
   ]) {
     const routes = [];
     moo(input).hooks["astro:config:setup"]({
@@ -89,6 +91,8 @@ test("moo checks plugin and taxonomy namespaces in the same active locale", () =
     "/posts/[slug]",
     "/404",
     "/en/404",
+    "/en/sitemap",
+    "/sitemap",
   ]);
   assert.equal(plugins[0].basePath, "/posts");
   assert.equal(taxonomy.archive.basePath, "/c");
@@ -125,6 +129,8 @@ test("moo ignores authored namespaces overridden in every active locale", () => 
       "/posts/[slug]",
       "/404",
       "/en/404",
+      "/en/sitemap",
+      "/sitemap",
     ],
   );
   assert.throws(
@@ -187,6 +193,37 @@ test("registry records one owner for each active type, collection, and final rou
       { owner: "page", id: "page", collection: "page" },
       { owner: "sample", id: "sample", collection: "sample" },
     ],
+  );
+});
+
+test("registry records a content-free plugin's routes without a type or collection", () => {
+  const landing = definePlugin({
+    apiVersion: 1,
+    id: "landing",
+    label: "Landing",
+    basePath: "/landing",
+    contentTypes: [],
+    routes: [
+      {
+        id: "landing",
+        pattern: "/",
+        prerender: true,
+        entrypoint: new URL("../apps/consumer/src/pages/index.astro", import.meta.url),
+      },
+    ],
+    navigation: [{ label: "Landing", path: "/landing" }],
+  });
+  const registry = buildRegistry([page(), landing]);
+  assert.deepEqual(
+    registry.routes.map(({ owner, pattern }) => ({ owner, pattern })),
+    [
+      { owner: "page", pattern: "/[...slug]" },
+      { owner: "landing", pattern: "/landing" },
+    ],
+  );
+  assert.deepEqual(
+    registry.contentTypes.map(({ owner }) => owner),
+    ["page"],
   );
 });
 

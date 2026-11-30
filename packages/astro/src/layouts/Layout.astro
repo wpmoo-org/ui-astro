@@ -11,8 +11,10 @@ import {
   type PartsInput,
 } from "../config/index.js";
 import type { SeoMetadata } from "../seo/index.js";
+import { isErrorPage } from "../seo/error-page.js";
+import { i18n } from "astro:config/client";
 
-type ShellMode = "viewport" | "contained";
+type ShellMode = "viewport" | "contained" | "document";
 type Theme = "light" | "dark";
 type Direction = "ltr" | "rtl";
 type PageWidth = "base" | "sm" | "md" | "lg" | "xl" | "xxl" | "fluid";
@@ -21,8 +23,11 @@ interface Props {
   title: string;
   description?: string;
   metadata?: SeoMetadata | null;
+  /** Writes robots `noindex, follow` even when no metadata is resolved (no `site`). Error pages (404, 500) always write it. */
+  noindex?: boolean;
   sidebar?: boolean;
   shellMode?: ShellMode;
+  overlayScrollbar?: boolean;
   theme?: Theme;
   lang?: string;
   dir?: Direction;
@@ -34,7 +39,9 @@ interface Props {
   id?: string;
   pageWidth?: PageWidth;
   headerWidth?: PageWidth | null;
+  footerWidth?: PageWidth | null;
   headerTocClass?: string;
+  headerOverlay?: boolean;
   pageContext?: PageClassContext;
   parts?: PartsInput;
 }
@@ -49,9 +56,23 @@ const containerClasses: Record<PageWidth, string> = {
   fluid: "container-fluid",
 };
 const identifierPattern = /^[A-Za-z][A-Za-z0-9_-]*$/;
-const shellModeValues: ShellMode[] = ["viewport", "contained"];
+const shellModeValues: ShellMode[] = ["viewport", "contained", "document"];
 const themeValues: Theme[] = ["light", "dark"];
 const directionValues: Direction[] = ["ltr", "rtl"];
+
+// Built-in skip link copy, same pattern as not-found: used only when the host
+// set no skipLabel at any level and passed no skipText. Matched on the primary
+// language subtag (de-DE -> de); unknown languages fall back to English.
+const skipCopy: Readonly<Record<string, string>> = Object.freeze({
+  en: "Skip to main content",
+  de: "Zum Hauptinhalt springen",
+});
+
+function builtInSkipText(lang: unknown): string {
+  const primary =
+    typeof lang === "string" ? lang.split("-")[0].toLowerCase() : "";
+  return Object.hasOwn(skipCopy, primary) ? skipCopy[primary] : skipCopy.en;
+}
 
 const defaults = defineSite().defaults;
 const parts = resolveParts(Astro.props.parts);
@@ -59,8 +80,10 @@ const {
   title,
   description,
   metadata,
+  noindex = false,
   sidebar = false,
   shellMode = defaults.shellMode,
+  overlayScrollbar = defaults.overlayScrollbar,
   theme = defaults.theme,
   lang = defaults.lang,
   dir = defaults.dir,
@@ -68,19 +91,27 @@ const {
   defaultOpen = true,
   sidebarId = "",
   ariaLabel = parts.header.toggleLabel,
-  skipText = parts.header.skipLabel,
+  skipText = parts.header.skipLabel ?? builtInSkipText(lang),
   id = "",
   pageWidth = defaults.pageWidth,
   headerWidth = defaults.headerWidth,
+  footerWidth = defaults.footerWidth,
   headerTocClass = "",
+  headerOverlay = defaults.headerOverlay,
   pageContext,
 } = Astro.props;
 
 if (typeof sidebar !== "boolean") {
   throw new TypeError("Layout sidebar must be boolean");
 }
+if (typeof overlayScrollbar !== "boolean") {
+  throw new TypeError("Layout overlayScrollbar must be boolean");
+}
 if (!shellModeValues.includes(shellMode)) {
   throw new TypeError(`Unknown Layout shell mode: ${String(shellMode)}`);
+}
+if (shellMode === "document" && sidebar) {
+  throw new TypeError("Layout document shell mode requires no sidebar");
 }
 if (!themeValues.includes(theme)) {
   throw new TypeError(`Unknown Layout theme: ${String(theme)}`);
@@ -104,8 +135,17 @@ if (
 if (typeof skipText !== "string" || !skipText.trim()) {
   throw new TypeError("Layout skipText must be nonempty text");
 }
+if (typeof headerOverlay !== "boolean") {
+  throw new TypeError("Layout headerOverlay must be boolean");
+}
+if (headerOverlay && (shellMode !== "document" || sidebar)) {
+  throw new TypeError("Layout headerOverlay requires document shell mode without a sidebar");
+}
 if (headerWidth !== null && !Object.hasOwn(containerClasses, headerWidth)) {
   throw new TypeError(`Unknown Layout header width: ${String(headerWidth)}`);
+}
+if (footerWidth !== null && !Object.hasOwn(containerClasses, footerWidth)) {
+  throw new TypeError(`Unknown Layout footer width: ${String(footerWidth)}`);
 }
 if (!Object.hasOwn(containerClasses, pageWidth)) {
   throw new TypeError(`Unknown Layout page width: ${String(pageWidth)}`);
@@ -142,12 +182,45 @@ if (!Astro.slots.has("default")) {
 
 const resolvedHeaderWidth = headerWidth || pageWidth;
 const hasHeader = sidebar || Astro.slots.has("header");
+if (Astro.slots.has("header-region") && (sidebar || Astro.slots.has("header") || headerOverlay)) {
+  throw new TypeError("Layout header-region does not combine with sidebar, header slot or headerOverlay");
+}
 const pageClass = containerClasses[pageWidth];
-const headerClass = containerClasses[resolvedHeaderWidth];
+// A document page aligns header and footer text with the content rail inset.
+const railInset = shellMode === "document"
+  ? parts.content.utilities.filter((utility) => /^px(-[a-z]+)?-\d$/u.test(utility))
+  : [];
+const headerClass = [containerClasses[resolvedHeaderWidth], ...railInset].join(" ");
+const footerClass = [containerClasses[footerWidth || pageWidth], ...railInset].join(" ");
+// A document page centers its content rail like a website; app shells keep it at the start.
+const contentUtilities = shellMode === "document"
+  ? parts.content.utilities.map((utility) => (utility === "mx-0" ? "mx-auto" : utility))
+  : parts.content.utilities;
+// Region placements share their region's container; empty slots render nothing.
+const regionSlots = Object.fromEntries(await Promise.all(
+  ["before-header", "after-header", "before-footer", "after-footer"].map(async (name) => [
+    name,
+    Astro.slots.has(name) ? (await Astro.slots.render(name)).trim() : "",
+  ]),
+));
 const pageClasses = getPageClasses(pageContext);
 const headTitle = metadata?.title ?? title;
 const headDescription = metadata?.description ?? description;
-const jsonLd = metadata
+// An error page (404 or 500 by response status or path, the rule the sitemap
+// scan uses) is always noindex, whatever its props say.
+const errorPage = isErrorPage({
+  path: Astro.url.pathname,
+  base: import.meta.env.BASE_URL,
+  // Every configured locale, as the sitemap callers pass: a dynamic route
+  // can render /de/500 while Astro.currentLocale is the default locale.
+  locales: (i18n?.locales ?? []).map((locale) => typeof locale === "string" ? locale : locale.path),
+  status: Astro.response.status,
+});
+const robots = errorPage
+  ? "noindex, follow"
+  : metadata?.robots ?? (noindex ? "noindex, follow" : undefined);
+// Any noindex source (error page, prop or metadata.robots) drops JSON-LD.
+const jsonLd = metadata?.jsonLd && robots === undefined
   ? JSON.stringify(metadata.jsonLd).replace(
       /[<>&\u2028\u2029]/gu,
       (character) =>
@@ -168,6 +241,7 @@ const jsonLd = metadata
     }
     <link rel="icon" href="data:," />
     <title>{headTitle}</title>
+    {robots !== undefined ? <meta name="robots" content={robots} /> : null}
     {
       metadata ? (
         <>
@@ -181,16 +255,20 @@ const jsonLd = metadata
           {Object.entries(metadata.twitter).map(([key, value]) => (
             <meta name={`twitter:${key}`} content={value} />
           ))}
-          <script is:inline type="application/ld+json" set:html={jsonLd} />
+          {jsonLd !== undefined ? (
+            <script is:inline type="application/ld+json" set:html={jsonLd} />
+          ) : null}
         </>
       ) : null
     }
+    <slot name="head" />
   </head>
   <body>
     <div
       class:list={["moo-ui", pageClasses]}
       data-bs-theme={theme}
       data-moo-document-owner="true"
+      data-moo-overlay-scrollbar={overlayScrollbar ? "true" : undefined}
     >
       <script is:inline set:html={stateSource} />
       <Button
@@ -215,10 +293,31 @@ const jsonLd = metadata
         {sidebar ? <script is:inline set:html={stateSource} /> : null}
         {sidebar ? <slot name="sidebar" /> : null}
         <div data-slot="page">
-          <slot name="before-header" />
+          {regionSlots["before-header"] ? <div class={headerClass}><Fragment set:html={regionSlots["before-header"]} /></div> : null}
           {
-            hasHeader ? (
-              <header class:list={parts.header.utilities}>
+            Astro.slots.has("header-region") ? (
+              // A block-owned header keeps the landmark but brings its own container.
+              <header>
+                <slot name="header-region" />
+                {Astro.slots.has("header-toc") ? (
+                  <div class:list={[headerClass, headerTocClass]} data-header-reading-host>
+                    <div class="fade" data-header-reading-bar hidden inert>
+                      <div class="row bg-body border-top">
+                        <div class="col"><slot name="header-toc" /></div>
+                      </div>
+                    </div>
+                  </div>
+                ) : null}
+              </header>
+            ) : hasHeader ? (
+              // An overlay header floats as a dark, transparent owner over the first section.
+              <header
+                class:list={headerOverlay
+                  ? ["moo-ui bg-transparent position-absolute top-0 start-0 end-0 z-3"]
+                  : ["position-relative z-3", parts.header.utilities]}
+                data-bs-theme={headerOverlay ? "dark" : undefined}
+                data-header-overlay={headerOverlay ? "" : undefined}
+              >
                 <div class={headerClass}>
                   <div class:list={parts.header.contentUtilities}>
                     {sidebar ? (
@@ -238,51 +337,265 @@ const jsonLd = metadata
                     <slot name="header" />
                   </div>
                 </div>
-                {Astro.slots.has("header-toc") ? <div class:list={[headerClass, headerTocClass]}><slot name="header-toc" /></div> : null}
+                {Astro.slots.has("header-toc") ? (
+                  <div class:list={[headerClass, headerTocClass]} data-header-reading-host>
+                    <div class="fade" data-header-reading-bar hidden inert>
+                      <div class="row bg-body border-top">
+                        <div class="col"><slot name="header-toc" /></div>
+                      </div>
+                    </div>
+                  </div>
+                ) : null}
               </header>
             ) : null
           }
-          <slot name="after-header" />
+          {regionSlots["after-header"] ? <div class={headerClass}><Fragment set:html={regionSlots["after-header"]} /></div> : null}
           <main
             id="main-content"
             tabindex="-1"
-            class:list={parts.content.scrollUtilities}
+            class:list={shellMode === "document" ? undefined : parts.content.scrollUtilities}
           >
             <div
-              class:list={[pageClass, parts.content.utilities]}
+              class:list={[pageClass, contentUtilities]}
               data-page-container
             >
               <slot />
             </div>
           </main>
-          <slot name="before-footer" />
+          {regionSlots["before-footer"] ? <div class={footerClass}><Fragment set:html={regionSlots["before-footer"]} /></div> : null}
           {
-            Astro.slots.has("footer") ? (
+            Astro.slots.has("footer-region") ? (
+              // A theme-owned footer keeps the landmark but supplies its own layout.
+              <footer>
+                <slot name="footer-region" />
+              </footer>
+            ) : Astro.slots.has("footer") ? (
               <footer class:list={parts.footer.utilities}>
-                <div class={pageClass}>
+                <div class={footerClass}>
                   <slot name="footer" />
                 </div>
               </footer>
             ) : null
           }
-          <slot name="after-footer" />
+          {regionSlots["after-footer"] ? <div class={footerClass}><Fragment set:html={regionSlots["after-footer"]} /></div> : null}
         </div>
       </div>
       <slot name="overlay" />
     </div>
     <script>
-      import "../runtime/bootstrap.js";
+      import { bootstrap } from "../runtime/bootstrap.js";
       import MooUI from "../runtime/moo-ui.js";
 
       const tocInstances = new Set<InstanceType<typeof MooUI.TableOfContents>>();
+      const readingBarReleases = new Set<() => void>();
+      function initializeReadingBars() {
+        readingBarReleases.forEach((release) => release());
+        readingBarReleases.clear();
+        document.querySelectorAll<HTMLElement>("[data-header-reading-bar]").forEach((panel) => {
+          const host = panel.parentElement;
+          const owner = panel.closest<HTMLElement>("[data-moo-document-owner]");
+          const main = owner?.querySelector<HTMLElement>("#main-content");
+          if (!host || !owner || !main || !panel.querySelector("[data-toc]")) return;
+          const navs = owner.querySelectorAll<HTMLElement>('[data-toc][data-toc-scroll-root="main-content"]');
+          let shown = false;
+          let stopped = false;
+          let frame = 0;
+          let revision = 0;
+          let previousHeight = -1;
+          let alignedTarget: HTMLElement | null = null;
+          let alignedAtBoundary = false;
+          let focusWithinPanel = false;
+          const focusTargets = new Set<HTMLElement>();
+          const focusIn = () => { focusWithinPanel = true; };
+          const focusOut = (event: FocusEvent) => {
+            if (event.relatedTarget instanceof Node && panel.contains(event.relatedTarget)) return;
+            if (event.relatedTarget || panel.getClientRects().length > 0) focusWithinPanel = false;
+          };
+          const scrollRoot = () => ["auto", "scroll"].includes(getComputedStyle(main).overflowY)
+            ? main : document.scrollingElement;
+          const update = () => {
+            if (stopped) return;
+            const root = scrollRoot();
+            const compact = getComputedStyle(host).display !== "none";
+            const next = compact && (root?.scrollTop ?? 0) > (shown ? 300 : Math.max(360, innerHeight / 2));
+            if (shown && !next) {
+              const trigger = panel.querySelector<HTMLElement>('[data-bs-toggle="dropdown"][aria-expanded="true"]');
+              if (trigger) bootstrap.Dropdown.getInstance(trigger)?.hide();
+              if (focusWithinPanel || panel.contains(document.activeElement)) {
+                const fallback = Array.from(panel.closest("header")?.querySelectorAll<HTMLElement>('button:not([disabled]), a[href]:not([aria-disabled="true"])') ?? [])
+                  .find((element) => !panel.contains(element) && element.getClientRects().length > 0 && getComputedStyle(element).visibility === "visible" && !element.closest("[inert]"));
+                (fallback ?? main).focus({ preventScroll: true });
+                focusWithinPanel = false;
+              }
+            }
+            shown = next;
+            panel.inert = !shown;
+            panel.dataset.readingBarVisible = String(shown);
+            if (shown && (panel.hidden || !panel.classList.contains("show"))) {
+              revision++;
+              panel.hidden = false;
+              void panel.offsetWidth;
+              panel.classList.add("show");
+            } else if (!shown && !panel.hidden && panel.classList.contains("show")) {
+              panel.classList.remove("show");
+              const current = ++revision;
+              Promise.allSettled(panel.getAnimations().map((animation) => animation.finished)).then(() => {
+                if (!stopped && !shown && revision === current) {
+                  panel.hidden = true;
+                  schedule();
+                }
+              });
+            }
+            const height = compact && !panel.hidden ? panel.getBoundingClientRect().height : 0;
+            if (height !== previousHeight) {
+              previousHeight = height;
+              navs.forEach((nav) => MooUI.TableOfContents.getInstance(nav)?.refresh({ activationOffset: 0 }));
+            }
+            if (alignedTarget && root) {
+              const top = root === document.scrollingElement ? Math.max(0, panel.closest("header")?.getBoundingClientRect().bottom ?? 0) : root.getBoundingClientRect().top;
+              alignedAtBoundary = Math.abs(alignedTarget.getBoundingClientRect().top - top) < 2;
+            }
+          };
+          const schedule = () => {
+            if (stopped || frame) return;
+            frame = requestAnimationFrame(() => { frame = 0; update(); });
+          };
+          const targetFor = (hash: string) => {
+            let target: HTMLElement | null;
+            try { target = document.getElementById(decodeURIComponent(hash.slice(1))); }
+            catch { return null; }
+            return target && main.contains(target) && Array.from(navs).some((nav) =>
+              Array.from(nav.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')).some((link) => link.hash === hash)
+            ) ? target : null;
+          };
+          const align = (target: HTMLElement, behavior: ScrollBehavior) => {
+            const root = scrollRoot();
+            if (!root) return;
+            update();
+            const top = root === document.scrollingElement ? Math.max(0, panel.closest("header")?.getBoundingClientRect().bottom ?? 0) : root.getBoundingClientRect().top;
+            alignedTarget = target;
+            root.scrollTo({ top: Math.max(0, root.scrollTop + target.getBoundingClientRect().top - top), behavior: behavior === "auto" ? "instant" : behavior });
+            if (behavior === "auto") {
+              update();
+              const settledTop = root === document.scrollingElement ? Math.max(0, panel.closest("header")?.getBoundingClientRect().bottom ?? 0) : root.getBoundingClientRect().top;
+              root.scrollTo({ top: Math.max(0, root.scrollTop + target.getBoundingClientRect().top - settledTop), behavior: "instant" });
+              update();
+            }
+          };
+          const click = (event: MouseEvent) => {
+            if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+            const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('[data-toc] a[href^="#"]') : null;
+            const target = link && targetFor(link.hash);
+            if (!link || !target) return;
+            event.preventDefault();
+            if (location.hash !== link.hash) history.pushState(null, "", link.hash);
+            align(target, matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
+            if (event.detail === 0) {
+              if (!target.hasAttribute("tabindex") && target.tabIndex < 0) {
+                target.tabIndex = -1;
+                focusTargets.add(target);
+              }
+              target.focus({ preventScroll: true });
+            }
+          };
+          const alignHash = () => {
+            const target = location.hash && targetFor(location.hash);
+            if (target) align(target, "auto");
+          };
+          const resized = () => {
+            if (alignedTarget && alignedAtBoundary) align(alignedTarget, "auto");
+            schedule();
+          };
+          document.addEventListener("scroll", schedule, { passive: true, capture: true });
+          window.addEventListener("resize", resized);
+          window.addEventListener("hashchange", alignHash);
+          window.addEventListener("load", alignHash);
+          owner.addEventListener("click", click);
+          panel.addEventListener("focusin", focusIn);
+          panel.addEventListener("focusout", focusOut);
+          const resize = new ResizeObserver(schedule);
+          resize.observe(panel);
+          resize.observe(host);
+          update();
+          alignHash();
+          document.fonts.ready.then(() => { if (!stopped) alignHash(); });
+          readingBarReleases.add(() => {
+            stopped = true;
+            revision++;
+            cancelAnimationFrame(frame);
+            resize.disconnect();
+            document.removeEventListener("scroll", schedule, true);
+            window.removeEventListener("resize", resized);
+            window.removeEventListener("hashchange", alignHash);
+            window.removeEventListener("load", alignHash);
+            owner.removeEventListener("click", click);
+            panel.removeEventListener("focusin", focusIn);
+            panel.removeEventListener("focusout", focusOut);
+            focusTargets.forEach((target) => {
+              if (target.getAttribute("tabindex") === "-1") target.removeAttribute("tabindex");
+            });
+            panel.getAnimations().forEach((animation) => animation.cancel());
+            panel.classList.remove("show");
+            panel.hidden = true;
+            panel.inert = true;
+            delete panel.dataset.readingBarVisible;
+            navs.forEach((nav) => MooUI.TableOfContents.getInstance(nav)?.refresh({ activationOffset: 0 }));
+          });
+        });
+      }
+      const scrollbarReleases = new Set<() => void>();
+      function initializeScrollbars() {
+        scrollbarReleases.forEach((release) => release());
+        scrollbarReleases.clear();
+        document.querySelectorAll<HTMLElement>('[data-moo-overlay-scrollbar="true"]').forEach((owner) => {
+          const main = owner.querySelector<HTMLElement>("#main-content");
+          let scrollElement: Element | null = null;
+          let instance: InstanceType<typeof MooUI.OverlayScrollbar> | null = null;
+          const synchronize = () => {
+            const next = main && ["auto", "scroll"].includes(getComputedStyle(main).overflowY)
+              ? main : document.scrollingElement;
+            if (next === scrollElement) return;
+            instance?.dispose();
+            instance = null;
+            scrollElement = next;
+            if (next) instance = MooUI.OverlayScrollbar.getOrCreateInstance(owner, { scrollElement: next });
+          };
+          synchronize();
+          window.addEventListener("resize", synchronize);
+          const resize = new ResizeObserver(synchronize);
+          if (main) resize.observe(main);
+          resize.observe(owner);
+          const mutations = new MutationObserver(synchronize);
+          for (let element: Element | null = main ?? owner; element; element = element.parentElement) {
+            mutations.observe(element, {
+              attributes: true,
+              attributeFilter: ["class", "style", "data-shell-mode"],
+            });
+          }
+          scrollbarReleases.add(() => {
+            window.removeEventListener("resize", synchronize);
+            resize.disconnect();
+            mutations.disconnect();
+            instance?.dispose();
+          });
+        });
+      }
       function initializeToc() {
         document.querySelectorAll("[data-toc]").forEach((root) => {
           tocInstances.add(MooUI.TableOfContents.getOrCreateInstance(root));
         });
       }
       initializeToc();
+      initializeReadingBars();
+      initializeScrollbars();
       document.addEventListener("astro:page-load", initializeToc);
+      document.addEventListener("astro:page-load", initializeReadingBars);
+      document.addEventListener("astro:page-load", initializeScrollbars);
       document.addEventListener("astro:before-swap", () => {
+        readingBarReleases.forEach((release) => release());
+        readingBarReleases.clear();
+        scrollbarReleases.forEach((release) => release());
+        scrollbarReleases.clear();
         tocInstances.forEach((instance) => instance.dispose());
         tocInstances.clear();
       });
@@ -290,6 +603,33 @@ const jsonLd = metadata
       document
         .querySelectorAll('[data-slot="sidebar-wrapper"]')
         .forEach((root) => MooUI.Sidebar.getOrCreateInstance(root));
+
+      // A Dialog placed inside the page content, such as an Image Gallery
+      // lightbox in a Markdown entry, would stay in the stacking context of
+      // the scrolling main element (its scroll-fade mask creates one), under
+      // Bootstrap's body-level backdrop. Move an opening dialog to the
+      // document owner, where the overlay slot places dialogs, and its
+      // backdrop with it so the owner's Bootstrap and theme rules apply.
+      document.addEventListener("show.bs.modal", (event) => {
+        const dialog = event.target;
+        if (!(dialog instanceof HTMLElement) || !dialog.classList.contains("modal")) return;
+        const owner = dialog.closest<HTMLElement>("[data-moo-document-owner]");
+        if (!owner) return;
+        if (dialog.closest("#main-content")) {
+          owner.append(dialog);
+          dialog.dataset.mooLifted = "true";
+        }
+        // Every opening creates a new backdrop, so a lifted dialog moves it
+        // each time.
+        if (dialog.dataset.mooLifted !== "true") return;
+        const backdrops = new Set(document.querySelectorAll("body > .modal-backdrop"));
+        // Bootstrap appends the backdrop right after this event returns.
+        queueMicrotask(() => {
+          const backdrop = Array.from(document.querySelectorAll<HTMLElement>("body > .modal-backdrop"))
+            .find((element) => !backdrops.has(element));
+          if (backdrop) owner.append(backdrop);
+        });
+      }, true);
     </script>
   </body>
 </html>

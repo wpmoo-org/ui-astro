@@ -67,12 +67,15 @@ export interface PluginNavigationInput {
   label: string;
   path: string;
   match?: "exact" | "prefix";
+  /** Sorts the item together with page `navOrder` values. */
+  order?: number;
 }
 
 export interface PluginNavigation {
   readonly label: string;
   readonly path: string;
   readonly match: "exact" | "prefix";
+  readonly order?: number;
 }
 
 export interface PluginInput {
@@ -80,6 +83,7 @@ export interface PluginInput {
   id: string;
   label: string;
   basePath: string;
+  /** Empty for a content-free plugin that owns only routes and navigation. */
   contentTypes: readonly ContentTypeInput[];
   routes: readonly PluginRouteInput[];
   navigation?: readonly PluginNavigationInput[];

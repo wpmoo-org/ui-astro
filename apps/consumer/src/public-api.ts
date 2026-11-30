@@ -291,7 +291,29 @@ export const invalidSeoTemplates = defineSite({
   },
 });
 // @ts-expect-error Resolved publisher data is immutable.
-seoMetadata!.jsonLd.publisher!.name = "Changed";
+seoMetadata!.jsonLd!.publisher!.name = "Changed";
+export const noindexSeoRoute: SeoRoute = { ...seoRoute, noindex: true };
+export const seoRobots: "noindex, follow" | undefined = resolveSeoMetadata(
+  seoSite,
+  noindexSeoRoute,
+)?.robots;
+export const invalidNoindexSeoRoute: SeoRoute = {
+  ...seoRoute,
+  // @ts-expect-error noindex is a boolean, not a robots string.
+  noindex: "noindex",
+};
+export const sitemapSite = defineSite({
+  seo: { sitemap: false, htmlSitemap: false, robots: { disallow: ["/intern/"] } },
+});
+export const robotsOffSite = defineSite({ seo: { robots: false } });
+export const invalidSitemapSite = defineSite({
+  // @ts-expect-error sitemap is a boolean switch.
+  seo: { sitemap: "off" },
+});
+export const invalidRobotsSite = defineSite({
+  // @ts-expect-error robots takes only disallow paths.
+  seo: { robots: { allow: ["/"] } },
+});
 
 import {
   getLocaleHref,

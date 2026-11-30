@@ -126,6 +126,8 @@ interface HeaderPartInput {
 }
 interface PageHeaderPartBase {
   alignment?: "start" | "center" | "end";
+  /** Single's cover image before or after the page header (default "after"). */
+  cover?: "before" | "after";
   utilities?: readonly UtilityToken[];
   breadcrumbUtilities?: readonly UtilityToken[];
   breadcrumbLabel?: string;
@@ -172,8 +174,10 @@ type DeepReadonly<T> = T extends object
   : T;
 export interface Parts {
   readonly content: Readonly<Required<ContentPartInput>>;
-  readonly header: Readonly<Required<Omit<HeaderPartInput, "trigger">>> & {
+  readonly header: Readonly<Required<Omit<HeaderPartInput, "trigger" | "skipLabel">>> & {
     readonly trigger: Readonly<Required<TriggerInput>>;
+    /** Present only when the host set it; Layout otherwise uses built-in copy for the page lang. */
+    readonly skipLabel?: string;
   };
   readonly pageHeader: Readonly<Required<PageHeaderPartInput>>;
   readonly loop: Readonly<Required<LoopPartInput>>;
@@ -187,6 +191,7 @@ export interface AppSidebarOptionsInput {
   collapsible?: "icon" | "offcanvas" | "none";
   rail?: boolean;
   defaultOpen?: boolean;
+  breakpoint?: never;
 }
 
 export type SidebarOptionsInput =
@@ -198,14 +203,35 @@ export type SidebarOptionsInput =
       collapsible?: never;
       rail?: never;
       defaultOpen?: never;
+      breakpoint?: never;
+    }
+  | {
+      mode: "header";
+      side?: "left" | "right";
+      breakpoint?: "lg" | "xl" | "xxl";
+      variant?: never;
+      collapsible?: never;
+      rail?: never;
+      defaultOpen?: never;
     };
 export type SidebarOptions =
-  | (Readonly<Required<Omit<AppSidebarOptionsInput, "mode">>> & {
+  | (Readonly<Required<Omit<AppSidebarOptionsInput, "mode" | "breakpoint">>> & {
       readonly mode?: "sidebar";
+      readonly breakpoint?: never;
     })
   | {
       readonly mode: "drawer";
       readonly side: "left" | "right";
+      variant?: never;
+      collapsible?: never;
+      rail?: never;
+      defaultOpen?: never;
+      breakpoint?: never;
+    }
+  | {
+      readonly mode: "header";
+      readonly side: "left" | "right";
+      readonly breakpoint: "lg" | "xl" | "xxl";
       variant?: never;
       collapsible?: never;
       rail?: never;
@@ -223,9 +249,12 @@ export interface ContentAsideInput {
 export type ContentAside = Readonly<Required<ContentAsideInput>>;
 
 export interface PageOptionsInput {
-  shellMode?: "viewport" | "contained";
+  shellMode?: "viewport" | "contained" | "document";
+  overlayScrollbar?: boolean;
   pageWidth?: PageWidth;
   headerWidth?: PageWidth | null;
+  footerWidth?: PageWidth | null;
+  headerOverlay?: boolean;
   theme?: "light" | "dark";
   lang?: string;
   dir?: "ltr" | "rtl";
@@ -235,9 +264,12 @@ export interface PageOptionsInput {
 }
 
 export interface PageOptions {
-  shellMode: "viewport" | "contained";
+  shellMode: "viewport" | "contained" | "document";
+  overlayScrollbar: boolean;
   pageWidth: PageWidth;
   headerWidth: PageWidth | null;
+  footerWidth: PageWidth | null;
+  headerOverlay: boolean;
   theme: "light" | "dark";
   lang: string;
   dir: "ltr" | "rtl";
@@ -251,6 +283,8 @@ export interface TypeOptionsInput extends PageOptionsInput {
 }
 
 export interface SiteLabelsInput {
+  home?: string;
+  collections?: string;
   site?: string;
   pages?: string;
   taxonomies?: string;
@@ -273,6 +307,8 @@ export type SiteLanguageSwitcherInput = Pick<
 >;
 export interface SitePresentationInput extends SiteCopyInput {
   navigation?: "flat" | "grouped";
+  /** `"ordered"` lists only pages with `navOrder` in the site navigation. */
+  pageNavigation?: "all" | "ordered";
   assignedTaxonomies?: boolean;
   themeToggle?: boolean;
   languageSwitcher?: false | SiteLanguageSwitcherInput;
@@ -281,6 +317,7 @@ export interface SitePresentationInput extends SiteCopyInput {
 export type SitePresentation = DeepReadonly<
   SiteCopyInput & {
     navigation: "flat" | "grouped";
+    pageNavigation: "all" | "ordered";
     assignedTaxonomies: boolean;
     themeToggle: boolean;
     languageSwitcher: false | SiteLanguageSwitcherInput;
@@ -322,10 +359,31 @@ export interface TitleTemplateGroup {
   default?: string;
   types?: Readonly<Record<string, Readonly<Partial<Record<ViewKind, string>>>>>;
 }
+export interface SeoRobotsInput {
+  /** Host paths (leading `/`) written as `Disallow:` lines, as given. */
+  disallow?: readonly string[];
+}
+
 export interface SeoInput {
   titleTemplates?: TitleTemplateGroup & {
     locales?: Readonly<Record<string, TitleTemplateGroup>>;
   };
+  /**
+   * Write `sitemap.xml` at build from the built pages that name themselves
+   * as canonical and are not noindex. Default `true`; needs the Astro `site`.
+   */
+  sitemap?: boolean;
+  /**
+   * Write an HTML sitemap page per locale at `/sitemap/`, filled at build
+   * from the same pages as `sitemap.xml`. Default `true`; off when
+   * `sitemap` is `false`.
+   */
+  htmlSitemap?: boolean;
+  /**
+   * Write `robots.txt` at build (`User-agent: *`, `Allow: /`, the
+   * `Sitemap:` line when the sitemap is on). Default `true`.
+   */
+  robots?: boolean | SeoRobotsInput;
 }
 
 type NormalizedPageOptionsInput = Readonly<

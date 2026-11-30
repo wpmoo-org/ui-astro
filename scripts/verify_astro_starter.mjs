@@ -31,7 +31,7 @@ import {
   treeFiles,
   validateStarterLock,
 } from "./astro_starter_contracts.mjs";
-import { configureStarterProfile } from "../tests/fixtures/astro-starter/profiles.mjs";
+import { configureStarterProfile, migrateStarterBreadcrumbs } from "../tests/fixtures/astro-starter/profiles.mjs";
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const inside = (parent, child) => {
@@ -93,23 +93,12 @@ export async function assertStarterLocations({ starterPath, cache, output }) {
   }
   return { starterPath, cachePath, outputPath };
 }
-export async function verifyAstroStarter(options) {
-  const { starterPath, cachePath, outputPath } =
-    await assertStarterLocations(options);
-  assert.match(
-    options.image,
-    /^sha256:[a-f0-9]{64}$/u,
-    "existing immutable image ID required",
-  );
-  const image = JSON.parse(
-    run("docker", ["image", "inspect", options.image]),
-  )[0];
-  assert.equal(image.Id, options.image);
+export async function prepareStarterInputs(options, {starterPath, outputPath}, image = {}) {
   const prepared = await prepareAstroStarter({
     starterPath,
     sdkArchive: options.sdkArchive,
     outputPath,
-    lockPath: join(REPO, "tests/fixtures/astro-starter/package-lock.json"),
+    lockPath: options.lockPath ?? join(REPO, "tests/fixtures/astro-starter/package-lock.json"),
   });
   const artifacts = { "@wpmoo/astro": prepared.sdk };
   const profiles = [];
@@ -118,6 +107,8 @@ export async function verifyAstroStarter(options) {
       const name = `${mainLanguage}-${categoryProfile}`;
       const directory = join(outputPath, name);
       await cp(prepared.sitePath, directory, { recursive: true });
+      if (options.breadcrumbProfile === "content-owned")
+        await migrateStarterBreadcrumbs(directory);
       await configureStarterProfile(directory, {
         mainLanguage,
         categoryProfile,
@@ -143,6 +134,7 @@ export async function verifyAstroStarter(options) {
   const scripts = [
     "run_packed_consumer.mjs",
     "astro_starter_contracts.mjs",
+    "execution_layout.mjs",
     "mdx-development-graph.mjs",
   ];
   for (const script of scripts)
@@ -161,15 +153,19 @@ export async function verifyAstroStarter(options) {
   const request = {
     schema_version: 2,
     kind: "astro-moo-starter",
+    preparation: {
+      breadcrumbProfile: options.breadcrumbProfile ?? "native",
+      lockSeedSha256: digest(await readFile(options.lockPath ?? join(REPO, "tests/fixtures/astro-starter/package-lock.json"))),
+    },
     artifacts,
     profiles,
-    source_commit: run("git", ["rev-parse", "HEAD"], { cwd: REPO }).trim(),
-    starter_commit: run("git", ["rev-parse", "HEAD"], {
+    source_commit: options.sourceCommit ?? run("git", ["rev-parse", "HEAD"], { cwd: REPO }).trim(),
+    starter_commit: options.starterCommit ?? run("git", ["rev-parse", "HEAD"], {
       cwd: starterPath,
     }).trim(),
     source_sha256: prepared.sourceHashes,
     core: await readJson(
-      join(REPO, "packages/astro/contracts/ui-1.3.0-package.json"),
+      join(REPO, "packages/astro/contracts/ui-2.3.0-package.json"),
     ),
     scripts_sha256: await fileHashes(outputPath, scripts),
   };
@@ -182,6 +178,23 @@ export async function verifyAstroStarter(options) {
     `${JSON.stringify(image, null, 2)}\n`,
   );
   await assertPlainInputTree(outputPath);
+  return {request, prepared};
+}
+
+export async function verifyAstroStarter(options) {
+  assert.ok([undefined, "native", "content-owned"].includes(options.breadcrumbProfile), "unsupported breadcrumb proof profile");
+  const { starterPath, cachePath, outputPath } =
+    await assertStarterLocations(options);
+  assert.match(
+    options.image,
+    /^sha256:[a-f0-9]{64}$/u,
+    "existing immutable image ID required",
+  );
+  const image = JSON.parse(
+    run("docker", ["image", "inspect", options.image]),
+  )[0];
+  assert.equal(image.Id, options.image);
+  await prepareStarterInputs(options, {starterPath, outputPath}, image);
   const id = run("docker", [
     "create",
     "--name",
@@ -267,6 +280,8 @@ if (
     "--cache": "cache",
     "--output": "output",
     "--image": "image",
+    "--lock": "lockPath",
+    "--breadcrumb-profile": "breadcrumbProfile",
   };
   const options = {};
   for (let i = 2; i < process.argv.length; i += 2) {
@@ -280,6 +295,7 @@ if (
     );
     options[names[process.argv[i]]] = process.argv[i + 1];
   }
-  assert.equal(Object.keys(options).length, 5, "all five options required");
+  for (const key of ["starterPath", "sdkArchive", "cache", "output", "image"])
+    assert.ok(options[key], "all five required options must be supplied");
   await verifyAstroStarter(options);
 }
