@@ -164,6 +164,18 @@ def verify_rendered(directory, profile, inset="py-2"):
     require({name for name in actual_files if name.endswith(".html")} == set(expected), "complete route inventory differs")
     for name, digest in output["files"].items():
         require(sha(owned(dist, name)) == digest, "retained output hash differs: " + name)
+    modules = sorted(name for name in actual_files if re.fullmatch(r"_astro/(Layout|SiteLayout)\.astro_[\w.-]+\.js", name))
+    require([Path(name).name.split(".")[0] for name in modules] == ["Layout", "SiteLayout"], "layout runtime entrypoints differ")
+    imports = []
+    initialization = re.compile(r"\bwindow\.bootstrap\s*=(?!=)")
+    for name in modules:
+        source = owned(dist, name).read_text()
+        chunks = re.findall(r"""\bfrom\s*["']\./(bootstrap\.[\w-]+\.js)["']""", source)
+        require(len(chunks) == 1 and not initialization.search(source), "layout must import Bootstrap from one chunk")
+        imports.append(chunks[0])
+    require(imports[0] == imports[1], "layouts use different Bootstrap modules")
+    bootstrap = owned(dist / "_astro", imports[0])
+    require(bootstrap.is_file() and len(initialization.findall(bootstrap.read_text())) == 1, "Bootstrap initialization differs")
     by_url = {route["href"]: route for route in expected.values()}
     observations = {}
     for name, route in expected.items():
@@ -179,9 +191,8 @@ def verify_rendered(directory, profile, inset="py-2"):
         rails = [a for a in divs if "data-page-container" in a]
         require(len(rails) == 1, "one Layout content rail required")
         require([c for c in rails[0]["class"].split() if c.startswith("py-")] == [inset], "conflicting or missing content inset")
-        runtime = [a for a in doc.find("script") if a.get("type") == "module" and a.get("src")]
-        require(len(runtime) == 1, "one browser runtime required")
-        require(runtime[0]["src"].lstrip("/") in actual_files, "runtime asset missing")
+        runtime = sorted(a["src"] for a in doc.find("script") if a.get("type") == "module" and a.get("src"))
+        require(runtime == ["/" + name for name in modules], "layout runtime entrypoints differ")
         for link in doc.find("link"):
             if link.get("rel") == "stylesheet":
                 require(link["href"].lstrip("/") in actual_files, "stylesheet asset missing")
@@ -459,7 +470,8 @@ class StarterTests(unittest.TestCase):
         require({"astro.config.mjs", "src/config.js", "src/definitions.js", "src/content.config.ts"} <= names, "minimal configuration missing")
         manifest = read_json(ROOT / "source/package.json")
         require(manifest["name"] == "astro-moo-starter" and manifest["private"], "starter identity differs")
-        require(manifest["dependencies"]["@wpmoo/astro"] == "0.1.1", "portable manifest contains local SDK path")
+        sdk_version = self.proof["artifacts"]["@wpmoo/astro"]["manifest"]["version"]
+        require(manifest["dependencies"]["@wpmoo/astro"] == sdk_version, "portable manifest must pin the certified SDK version")
         require("@wpmoo/astro-theme-starter" not in manifest["dependencies"], "portable theme dependency present")
         require(not (ROOT / "source/package-lock.json").exists(), "portable unpublished template contains local lock")
 

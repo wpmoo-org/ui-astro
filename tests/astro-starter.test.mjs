@@ -213,6 +213,20 @@ test("preparation_rejects_an_unselected_sdk_version", async (t) => {
   });
 });
 
+test("preparation follows the Starter pin for a new SDK release", async (t) => {
+  const version = "0.2.0-rc.1";
+  const input = await fixture(t, "source", version);
+  const manifest = JSON.parse(input.manifest);
+  const manifestPath = join(input.starterPath, "package.json");
+  manifest.dependencies["@wpmoo/astro"] = "^0.2.0";
+  await writeFile(manifestPath, JSON.stringify(manifest));
+  await assert.rejects(prepare(input), /exact SDK version/);
+  manifest.dependencies["@wpmoo/astro"] = version;
+  await writeFile(manifestPath, JSON.stringify(manifest));
+  const result = await prepare(input);
+  assert.equal(result.sdk.filename, `wpmoo-astro-${version}.tgz`);
+});
+
 test("preparation_reuses_locked_transitives_without_changing_source", async (t) => {
   const input = await fixture(t);
   const lockPath = join(input.root, "retained-lock.json");

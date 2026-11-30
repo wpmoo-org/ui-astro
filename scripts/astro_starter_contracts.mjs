@@ -246,7 +246,27 @@ const entryTerms = {
     "sectorDevelopment",
   ],
 };
-export function inspectStarterHtml(html, route, routes, inset) {
+async function layoutModulePaths(root, files) {
+  const pattern = /^_astro\/(Layout|SiteLayout)\.astro_[\w.-]+\.js$/u;
+  const modules = files.filter((file) => pattern.test(file));
+  assert.deepEqual(modules.map((file) => file.match(pattern)[1]).sort(), ["Layout", "SiteLayout"],
+    "one emitted module for each layout");
+  const shared = new Set();
+  for (const file of modules) {
+    const source = await readFile(join(root, file), "utf8");
+    const imports = [...source.matchAll(/\bfrom\s*["']\.\/(bootstrap\.[\w-]+\.js)["']/gu)];
+    assert.equal(imports.length, 1, "layout imports one Bootstrap module");
+    assert.doesNotMatch(source, /\bwindow\.bootstrap\s*=(?!=)/u, "Bootstrap initializes in the shared module");
+    shared.add(imports[0][1]);
+  }
+  assert.equal(shared.size, 1, "layouts share the same Bootstrap module");
+  const [bootstrap] = shared;
+  const source = await readFile(join(root, "_astro", bootstrap), "utf8");
+  assert.equal([...source.matchAll(/\bwindow\.bootstrap\s*=(?!=)/gu)].length, 1, "one Bootstrap initialization");
+  return modules.map((file) => "/" + file).sort();
+}
+
+export function inspectStarterHtml(html, route, routes, inset, runtimeModules) {
   const tags = (name) =>
     [...html.matchAll(new RegExp(`<${name}\\b([^>]*)>`, "gu"))].map((match) =>
       attrs(match[1]),
@@ -271,11 +291,8 @@ export function inspectStarterHtml(html, route, routes, inset) {
     1,
     "one document owner",
   );
-  assert.equal(
-    tags("script").filter((tag) => tag.type === "module" && tag.src).length,
-    1,
-    "one runtime",
-  );
+  const scripts = tags("script").filter((tag) => tag.type === "module" && tag.src);
+  assert.deepEqual(scripts.map((tag) => tag.src).sort(), runtimeModules, "layout runtime entrypoints");
   const rail = tags("div").filter((tag) =>
     Object.hasOwn(tag, "data-page-container"),
   );
@@ -560,6 +577,7 @@ export async function collectStarterOutput(directory, profile, inset = "py-2") {
     Object.keys(routes).sort(),
     "complete canonical route inventory",
   );
+  const runtimeModules = await layoutModulePaths(root, files);
   const observations = {};
   for (const [name, route] of Object.entries(routes))
     observations[name] = inspectStarterHtml(
@@ -567,6 +585,7 @@ export async function collectStarterOutput(directory, profile, inset = "py-2") {
       route,
       routes,
       inset,
+      runtimeModules,
     );
   return {
     files: await fileHashes(root, files),
