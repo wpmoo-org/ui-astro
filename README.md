@@ -21,6 +21,6 @@ Merge a new SDK version from `dev` into `main` to create its `v<version>` tag. T
 
 To retry a release, select its existing tag when running `npm-publish.yml`. Stable releases check the current npm `latest` version before publishing.
 
-When the npm package name is new, an `@wpmoo` maintainer downloads the certified archive and runs the command in the tag workflow summary. For example, stage a stable release with `npm stage publish ./wpmoo-astro-0.1.1.tgz --access public --tag latest`, or a prerelease with `npm stage publish ./wpmoo-astro-0.2.0-rc.1.tgz --access public --tag rc`. npm fixes the channel at staging time.
+For a new npm package name, open the **Certify and publish SDK** Actions run (`npm-publish.yml`) for the version tag. Both the Astro tests (`tests / astro-verify`) and `certify` must pass. An `@wpmoo` maintainer then downloads and extracts the certified archive linked in that run’s summary and runs its `npm stage publish` command. The command sets `--tag latest` for a stable version or `--tag rc` for a prerelease. npm fixes the channel at staging time.
 
 Approve the staged version with 2FA and configure the package’s GitHub Actions trusted publisher for `wpmoo-org/ui-astro`, workflow `npm-publish.yml`, with direct publish permission. Dispatch the workflow again from the same tag to confirm the published integrity and generate the release notes. Subsequent versions use OIDC directly. [npm staged publishing](https://docs.npmjs.com/staged-publishing/) · [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/)

@@ -65,9 +65,6 @@ jobs:
       - name: Check whether npm has registered the SDK
         id: registry
         if: steps.sdk.outputs.release == 'true'
-        env:
-          VERSION: ${{ steps.sdk.outputs.version }}
-          NPM_TAG: ${{ steps.sdk.outputs.npm_tag }}
         run: |
           status="$(curl --silent --show-error --retry 4 \
             --output "$RUNNER_TEMP/npm-package.json" --write-out '%{http_code}' \
@@ -77,17 +74,7 @@ jobs:
               jq --exit-status '.name == "@wpmoo/astro"' "$RUNNER_TEMP/npm-package.json"
               echo 'registered=true' >> "$GITHUB_OUTPUT"
               ;;
-            404)
-              echo 'registered=false' >> "$GITHUB_OUTPUT"
-              echo '::notice::First publication requires an @wpmoo maintainer. See the run summary.'
-              {
-                echo '### First npm publication awaits maintainer setup'
-                echo
-                echo 'After certification passes, download the certified SDK tarball from this run.'
-                printf 'Stage it with `npm stage publish ./wpmoo-astro-%s.tgz --access public --tag %s` and approve it with 2FA.\n' "$VERSION" "$NPM_TAG"
-                echo 'Configure direct trusted publishing for `wpmoo-org/ui-astro` and `npm-publish.yml`, then dispatch this workflow again from the same tag.'
-              } >> "$GITHUB_STEP_SUMMARY"
-              ;;
+            404) echo 'registered=false' >> "$GITHUB_OUTPUT" ;;
             *) echo "npm package lookup failed with HTTP $status." >&2; exit 1 ;;
           esac
 
@@ -100,7 +87,10 @@ jobs:
     uses: ./.github/workflows/astro-ci.yml
 
   certify:
-    needs: resolve
+    needs: [resolve, tests]
+    if: >-
+      !cancelled() && needs.resolve.result == 'success' &&
+      (needs.tests.result == 'success' || (github.event_name == 'pull_request' && needs.tests.result == 'skipped'))
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
@@ -152,12 +142,26 @@ jobs:
           echo "integrity=$integrity" >> "$GITHUB_OUTPUT"
       - name: Upload the exact certified SDK archive
         id: archive
+        if: success() && needs.resolve.outputs.release == 'true' && needs.tests.result == 'success'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: certified-sdk-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ env.PROOF_ROOT }}/consumer/wpmoo-astro-${{ env.VERSION }}.tgz
           if-no-files-found: error
           retention-days: 7
+      - name: Provide first publication instructions for the tested archive
+        if: steps.archive.outcome == 'success' && needs.resolve.outputs.registered == 'false'
+        env:
+          ARCHIVE_URL: ${{ steps.archive.outputs.artifact-url }}
+          NPM_TAG: ${{ needs.resolve.outputs.npm_tag }}
+        run: |
+          {
+            echo '### First npm publication awaits maintainer setup'
+            echo
+            printf '[Download and extract the certified SDK archive](%s).\n' "$ARCHIVE_URL"
+            printf 'Stage it with `npm stage publish ./wpmoo-astro-%s.tgz --access public --tag %s` and approve it with 2FA.\n' "$VERSION" "$NPM_TAG"
+            echo 'Configure direct trusted publishing for `wpmoo-org/ui-astro` and `npm-publish.yml`, then dispatch this workflow again from the same tag.'
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Collect bounded certification receipts
         if: always()
         run: |
