@@ -78,7 +78,11 @@ test("starter proof includes both placement guides in every locale profile", () 
   for (const mainLanguage of ["en", "de"])
     for (const categoryProfile of ["category", "short", "root"]) {
       const routes = starterRoutes({ mainLanguage, categoryProfile });
-      assert.equal(Object.keys(routes).length, 38);
+      assert.equal(Object.keys(routes).length, 40);
+      for (const locale of ["en", "de"]) {
+        const path = locale === mainLanguage ? "sitemap" : locale + "/sitemap";
+        assert.deepEqual(routes[path + "/index.html"], { key: "sitemap", locale, href: "/" + path });
+      }
       for (const [locale, slug] of [
         ["en", "placement-guide"],
         ["de", "platzierungen"],

@@ -39,8 +39,8 @@ class PackedMatrix(unittest.TestCase):
         proof = json.loads((PROOF_ROOT / "proof.json").read_text())
         self.assertEqual(proof["schema_version"], 2, "The legacy single consumer is not the matrix")
         self.assertEqual(proof["selection"], "all")
-        expected_counts = {"default": 4, "theme": 9, "ui-only": 6, "page-only": 2,
-                           "post-only": 3, "mdx": 7, "external-plugin": 4, "taxonomy": 22,
+        expected_counts = {"default": 5, "theme": 10, "ui-only": 6, "page-only": 2,
+                           "post-only": 3, "mdx": 8, "external-plugin": 4, "taxonomy": 24,
                            "external-taxonomy": 14, "content-editing": 4, "not-found": 4, "not-found-host": 4}
         self.assertEqual(set(proof["profiles"]), set(expected_counts))
         self.assertEqual(set(proof["profiles"]["ui-only"]["html"]), {

@@ -52,7 +52,7 @@ test("workspace uses the exact published Core 2.3.0 baseline", async () => {
   await assertCoreArtifact({ artifactRecord });
 });
 
-test("the MIT Astro package carries its license while publication remains separately gated", async () => {
+test("the public SDK targets npm and includes its MIT license", async () => {
   const declared = JSON.parse(
     await readFile(join(SDK_ROOT, "package.json"), "utf8"),
   );
@@ -69,7 +69,11 @@ test("the MIT Astro package carries its license while publication remains separa
     ),
   );
 
-  assert.equal(declared.private, true);
+  assert.equal(declared.private, false);
+  assert.deepEqual(declared.publishConfig, {
+    access: "public",
+    registry: "https://registry.npmjs.org/",
+  });
   assert.equal(declared.license, "MIT");
   assert.equal(lock.packages["packages/astro"].license, declared.license);
   assert.equal(

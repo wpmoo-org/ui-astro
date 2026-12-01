@@ -6,7 +6,11 @@ for websites and independently licensed themes.
 It includes reusable page layouts, pages and posts, custom content types,
 taxonomies, multilingual URLs, metadata and a built-in 404 page.
 
-The package is currently available as an unpublished candidate.
+Install the SDK with its supported Astro peer in your application.
+
+```bash
+npm install @wpmoo/astro astro@7.3.8
+```
 
 ## Get started
 

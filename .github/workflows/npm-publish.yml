@@ -1,0 +1,302 @@
+name: Certify and publish SDK
+
+on:
+  pull_request:
+    branches: [main]
+    paths-ignore: ['docs/**']
+  push:
+    tags: ['v*']
+  # Select an existing version tag to publish/retry; branch dispatches only certify.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: astro-npm-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  resolve:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.sdk.outputs.version }}
+      npm_tag: ${{ steps.sdk.outputs.npm_tag }}
+      release: ${{ steps.sdk.outputs.release }}
+      commit: ${{ steps.sdk.outputs.commit }}
+      registered: ${{ steps.registry.outputs.registered }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate the public SDK and release ref
+        id: sdk
+        run: |
+          jq --exit-status '.private == true' package.json
+          jq --exit-status '.name == "@wpmoo/astro" and .private == false and .publishConfig.access == "public"' packages/astro/package.json
+          version="$(node -p "require('./packages/astro/package.json').version")"
+          SEMVER="$(npm root --global)/npm/node_modules/semver" VERSION="$version" \
+            node -e 'if (require(process.env.SEMVER).valid(process.env.VERSION) !== process.env.VERSION) process.exit(1)'
+          tag="v$version"
+          git check-ref-format "refs/tags/$tag"
+          commit="$(git rev-parse HEAD)"
+          release=false
+          if [ "$GITHUB_REPOSITORY" = wpmoo-org/ui-astro ] && [ "$GITHUB_REF_TYPE" = tag ] \
+            && [[ "$GITHUB_EVENT_NAME" = push || "$GITHUB_EVENT_NAME" = workflow_dispatch ]]; then
+            test "$GITHUB_REF" = "refs/tags/$tag"
+            test "$(git rev-parse "refs/tags/$tag^{commit}")" = "$commit"
+            git merge-base --is-ancestor "$commit" origin/main
+            release=true
+          fi
+          npm_tag=latest
+          if [[ "$version" = *-* ]]; then npm_tag=rc; fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "npm_tag=$npm_tag" >> "$GITHUB_OUTPUT"
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+
+      - name: Check whether npm has registered the SDK
+        id: registry
+        if: steps.sdk.outputs.release == 'true'
+        run: |
+          status="$(curl --silent --show-error --retry 4 \
+            --output "$RUNNER_TEMP/npm-package.json" --write-out '%{http_code}' \
+            'https://registry.npmjs.org/@wpmoo%2Fastro')"
+          case "$status" in
+            200)
+              jq --exit-status '.name == "@wpmoo/astro"' "$RUNNER_TEMP/npm-package.json"
+              echo 'registered=true' >> "$GITHUB_OUTPUT"
+              ;;
+            404) echo 'registered=false' >> "$GITHUB_OUTPUT" ;;
+            *) echo "npm package lookup failed with HTTP $status." >&2; exit 1 ;;
+          esac
+
+  tests:
+    needs: resolve
+    # Normal PRs already run astro-ci.yml directly. Reuse it for tags/manual runs.
+    if: github.event_name != 'pull_request'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/astro-ci.yml
+
+  certify:
+    needs: [resolve, tests]
+    if: >-
+      !cancelled() && needs.resolve.result == 'success' &&
+      (needs.tests.result == 'success' || (github.event_name == 'pull_request' && needs.tests.result == 'skipped'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      ASTRO_TELEMETRY_DISABLED: '1'
+      PROOF_ROOT: /tmp/wpmoo-astro-proof
+      STARTER_ROOT: /tmp/wpmoo-astro-starter
+      STARTER_COMMIT: ddeac0146b285d4ffa51192935e822abeb6b7c74
+      NODE_IMAGE: node@sha256:43aeff40f4afc22e83f7589a2f37e111cff5ca84529571f1c8415bcc5fcc21b2
+      VERSION: ${{ needs.resolve.outputs.version }}
+    outputs:
+      artifact_id: ${{ steps.archive.outputs.artifact-id }}
+      integrity: ${{ steps.package.outputs.integrity }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22.23.2'
+          package-manager-cache: false
+      - name: Install locked controller dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Prepare the external pinned Starter and immutable Node runtime
+        id: runtime
+        run: |
+          # RUNNER_TEMP is inside the controller's inferred workspace ancestor.
+          echo "PROOF_ROOT=$(realpath -m "$PROOF_ROOT")" >> "$GITHUB_ENV"
+          echo "STARTER_ROOT=$(realpath -m "$STARTER_ROOT")" >> "$GITHUB_ENV"
+          git init "$STARTER_ROOT"
+          git -C "$STARTER_ROOT" remote add origin https://github.com/wpmoo-org/astro-moo-starter.git
+          git -C "$STARTER_ROOT" fetch --depth 1 origin "$STARTER_COMMIT"
+          git -C "$STARTER_ROOT" checkout --detach FETCH_HEAD
+          test "$(git -C "$STARTER_ROOT" rev-parse HEAD)" = "$STARTER_COMMIT"
+          docker pull --platform linux/amd64 "$NODE_IMAGE"
+          image_id="$(docker image inspect --format '{{.Id}}' "$NODE_IMAGE")"
+          [[ "$image_id" =~ ^sha256:[a-f0-9]{64}$ ]]
+          echo "image_id=$image_id" >> "$GITHUB_OUTPUT"
+      - name: Certify one archive with all 12 consumers and 6 Starter profiles
+        env:
+          IMAGE_ID: ${{ steps.runtime.outputs.image_id }}
+        run: bash scripts/certify_npm_release.sh "$PROOF_ROOT" "$STARTER_ROOT" "$IMAGE_ID"
+      - name: Record the exact certified archive integrity
+        id: package
+        run: |
+          archive="$PROOF_ROOT/consumer/wpmoo-astro-$VERSION.tgz"
+          tar -xOf "$archive" package/package.json | jq --exit-status --arg version "$VERSION" \
+            '.name == "@wpmoo/astro" and .version == $version and .private == false and .publishConfig.access == "public"'
+          integrity="sha512-$(openssl dgst -sha512 -binary "$archive" | openssl base64 -A)"
+          echo "integrity=$integrity" >> "$GITHUB_OUTPUT"
+      - name: Upload the exact certified SDK archive
+        id: archive
+        if: success() && needs.resolve.outputs.release == 'true' && needs.tests.result == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: certified-sdk-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.PROOF_ROOT }}/consumer/wpmoo-astro-${{ env.VERSION }}.tgz
+          if-no-files-found: error
+          retention-days: 7
+      - name: Provide first publication instructions for the tested archive
+        if: steps.archive.outcome == 'success' && needs.resolve.outputs.registered == 'false'
+        env:
+          ARCHIVE_URL: ${{ steps.archive.outputs.artifact-url }}
+          NPM_TAG: ${{ needs.resolve.outputs.npm_tag }}
+        run: |
+          {
+            echo '### First npm publication awaits maintainer setup'
+            echo
+            printf '[Download and extract the certified SDK archive](%s).\n' "$ARCHIVE_URL"
+            printf 'Stage it with `npm stage publish ./wpmoo-astro-%s.tgz --access public --tag %s` and approve it with 2FA.\n' "$VERSION" "$NPM_TAG"
+            echo 'Configure direct trusted publishing for `wpmoo-org/ui-astro` and `npm-publish.yml`, then dispatch this workflow again from the same tag.'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Collect bounded certification receipts
+        if: always()
+        run: |
+          for suite in consumer starter; do
+            mkdir -p "$RUNNER_TEMP/sdk-receipts/$suite"
+            for name in proof.json request.json runner-result.json runner-failure.json image.json \
+              container-before.json container-after.json container-cleanup.json container-execution.log; do
+              file="$PROOF_ROOT/$suite/$name"
+              if [ -f "$file" ] && [ ! -L "$file" ]; then
+                test "$(stat --format=%s "$file")" -le 26214400
+                cp "$file" "$RUNNER_TEMP/sdk-receipts/$suite/$name"
+              fi
+            done
+          done
+      - name: Retain audit receipts without caches or installed consumers
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sdk-receipts-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/sdk-receipts
+          if-no-files-found: ignore
+          retention-days: 7
+
+  publish:
+    needs: [resolve, tests, certify]
+    if: needs.resolve.outputs.release == 'true' && needs.resolve.outputs.registered == 'true' && github.repository == 'wpmoo-org/ui-astro' && github.ref_type == 'tag' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency:
+      group: astro-publish-${{ needs.resolve.outputs.npm_tag }}
+      queue: max
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      VERSION: ${{ needs.resolve.outputs.version }}
+      NPM_TAG: ${{ needs.resolve.outputs.npm_tag }}
+      EXPECTED_INTEGRITY: ${{ needs.certify.outputs.integrity }}
+      EXPECTED_COMMIT: ${{ needs.resolve.outputs.commit }}
+    steps:
+      # No source checkout or source-provided helpers in this privileged job.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22.23.2'
+      - name: Use the pinned OIDC-capable npm CLI
+        run: npm install --global npm@11.19.0 --ignore-scripts --no-audit --no-fund
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.certify.outputs.artifact_id }}
+          path: ${{ runner.temp }}/certified-package
+          merge-multiple: true
+      - name: Verify the artifact and unchanged release tag
+        run: |
+          archive="$RUNNER_TEMP/certified-package/wpmoo-astro-$VERSION.tgz"
+          test "sha512-$(openssl dgst -sha512 -binary "$archive" | openssl base64 -A)" = "$EXPECTED_INTEGRITY"
+          tag="refs/tags/v$VERSION"
+          refs="$(git ls-remote --tags https://github.com/wpmoo-org/ui-astro.git "$tag" "$tag^{}")"
+          target="$(printf '%s\n' "$refs" | awk '$2 ~ /\^\{\}$/ {peeled=$1} $2 !~ /\^\{\}$/ {direct=$1} END {print peeled ? peeled : direct}')"
+          test "$target" = "$EXPECTED_COMMIT"
+      - name: Publish only if missing and confirm exact registry bytes
+        working-directory: ${{ runner.temp }}
+        run: |
+          # Only HTTP 404 means missing. Network/auth/server errors fail closed.
+          registry_state() {
+            local status
+            status="$(curl --silent --show-error --retry 4 --header 'Cache-Control: no-cache' \
+              --output "$RUNNER_TEMP/npm-version.json" --write-out '%{http_code}' \
+              "https://registry.npmjs.org/@wpmoo%2Fastro/$VERSION")" || return 1
+            case "$status" in
+              404) return 3 ;;
+              200) jq --exit-status --arg version "$VERSION" --arg integrity "$EXPECTED_INTEGRITY" \
+                '.name == "@wpmoo/astro" and .version == $version and .dist.integrity == $integrity' \
+                "$RUNNER_TEMP/npm-version.json" || return 1 ;;
+              *) echo "Registry lookup failed with HTTP $status." >&2; return 1 ;;
+            esac
+          }
+          if registry_state; then
+            echo "@wpmoo/astro@$VERSION already contains the certified archive."
+          else
+            status=$?
+            test "$status" = 3
+            if [ "$NPM_TAG" = latest ]; then
+              status="$(curl --silent --show-error --retry 4 --header 'Cache-Control: no-cache' \
+                --output "$RUNNER_TEMP/npm-latest.json" --write-out '%{http_code}' \
+                'https://registry.npmjs.org/@wpmoo%2Fastro/latest')"
+              case "$status" in
+                200)
+                  current="$(jq --exit-status --raw-output 'select(.name == "@wpmoo/astro").version' "$RUNNER_TEMP/npm-latest.json")"
+                  CURRENT="$current" SEMVER="$(npm root --global)/npm/node_modules/semver" node -e '
+                    const semver = require(process.env.SEMVER);
+                    if (semver.lt(process.env.VERSION, process.env.CURRENT)) {
+                      throw new Error(`Publishing ${process.env.VERSION} would roll latest back from ${process.env.CURRENT}`);
+                    }'
+                  ;;
+                404) echo 'The registry has no latest version. First-time setup is documented in the release guide.' ;;
+                *) echo "Registry latest lookup failed with HTTP $status." >&2; exit 1 ;;
+              esac
+            fi
+            npm publish "$RUNNER_TEMP/certified-package/wpmoo-astro-$VERSION.tgz" \
+              --registry=https://registry.npmjs.org/ --access public --provenance \
+              --tag "$NPM_TAG" --ignore-scripts
+          fi
+          # Allow brief registry propagation; never retry a digest mismatch or other HTTP error.
+          for attempt in 1 2 3 4 5 6; do
+            if registry_state; then exit 0; else status=$?; fi
+            if [ "$status" != 3 ] || [ "$attempt" = 6 ]; then
+              echo 'Registry did not confirm the certified archive.' >&2
+              exit 1
+            fi
+            sleep 5
+          done
+
+  release:
+    needs: [resolve, publish]
+    if: needs.resolve.outputs.release == 'true' && needs.publish.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_TAG: v${{ needs.resolve.outputs.version }}
+      NPM_TAG: ${{ needs.resolve.outputs.npm_tag }}
+    steps:
+      - name: Create generated release notes after confirmed publication
+        run: |
+          status="$(curl --silent --show-error --retry 4 --header "Authorization: Bearer $GH_TOKEN" \
+            --output "$RUNNER_TEMP/github-release.json" --write-out '%{http_code}' \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG")"
+          case "$status" in
+            200) echo "$RELEASE_TAG already has a GitHub Release; skipping." ;;
+            404)
+              args=("$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --title "$RELEASE_TAG" --generate-notes)
+              if [ "$NPM_TAG" = rc ]; then args+=(--prerelease); fi
+              gh release create "${args[@]}"
+              ;;
+            *) echo "GitHub Release lookup failed with HTTP $status." >&2; exit 1 ;;
+          esac

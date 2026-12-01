@@ -50,11 +50,11 @@ reviews:
         to match a regression or reuse historical evidence for changed bytes.
     - path: ".github/workflows/**"
       instructions: |
-        CI intentionally supports PRs into main, pushes to dev/main and manual
-        workflow_dispatch runs. Keep astro-verify runnable for those events,
-        including every PR update, with read-only permissions and pinned
-        action commits. Do not introduce package publication, deployment or
-        privileged execution of PR code.
+        Run the read-only, SHA-pinned Astro checks on every PR into main,
+        manual dispatches and reusable workflow calls. Only protected main
+        creates SDK release tags. Only a matching tag in main history may
+        publish the certified SDK tarball through npm OIDC. PR jobs must have
+        read-only permissions and no access to publication or deployment.
     - path: "docs/**"
       instructions: |
         Keep native host configuration recipes aligned with actual exports.
