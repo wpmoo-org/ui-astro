@@ -264,14 +264,14 @@ jobs:
               --registry=https://registry.npmjs.org/ --access public --provenance \
               --tag "$NPM_TAG" --ignore-scripts
           fi
-          # Allow brief registry propagation; never retry a digest mismatch or other HTTP error.
-          for attempt in 1 2 3 4 5 6; do
+          # Allow up to five minutes for npm processing; only a 404 gets another polling round.
+          for ((attempt=1; attempt<=31; attempt++)); do
             if registry_state; then exit 0; else status=$?; fi
-            if [ "$status" != 3 ] || [ "$attempt" = 6 ]; then
+            if [ "$status" != 3 ] || [ "$attempt" = 31 ]; then
               echo 'Registry did not confirm the certified archive.' >&2
               exit 1
             fi
-            sleep 5
+            sleep 10
           done
 
   release:
