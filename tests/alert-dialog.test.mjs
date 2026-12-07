@@ -37,6 +37,18 @@ test("AlertDialog keeps the title reference when its header carries the title id
   assert.doesNotMatch(html, /aria-label=/u);
 });
 
+test("AlertDialog ignores a title id inside another attribute name", async () => {
+  const html = await render({ header: '<h2 class="modal-title" data-id="confirm-title">Custom</h2>' });
+  assert.match(html, /aria-label="Delete entry\?"/u);
+  assert.doesNotMatch(html, /aria-labelledby=/u);
+});
+
+test("AlertDialog reads a single-quoted title id", async () => {
+  const html = await render({ header: "<h2 class='modal-title' id='confirm-title'>Custom</h2>" });
+  assert.match(html, /aria-labelledby="confirm-title"/u);
+  assert.doesNotMatch(html, /aria-label=/u);
+});
+
 test("AlertDialog without footer renders no .modal-footer", async () => {
   const html = await render({});
   assert.doesNotMatch(html, /modal-footer/u);
