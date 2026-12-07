@@ -5,7 +5,8 @@ export interface OverlayScrollbarInstance {
 
 declare const OverlayScrollbar: {
   new (element: Element, config?: Readonly<Record<string, unknown>>): OverlayScrollbarInstance;
-  getInstance(element: Element | null): OverlayScrollbarInstance | null;
+  /** `scrollElement` defaults to the document scroll root. */
+  getInstance(element: Element | null, scrollElement?: Element | null): OverlayScrollbarInstance | null;
   getOrCreateInstance(element: Element, config?: Readonly<Record<string, unknown>>): OverlayScrollbarInstance;
 };
 export default OverlayScrollbar;

@@ -29,7 +29,7 @@ export declare const MooDateRangePicker: RuntimeConstructor;
 export declare const Sidebar: RuntimeConstructor;
 export declare const TableOfContents: RuntimeConstructor<TocRuntimeInstance>;
 export declare const Slider: RuntimeConstructor;
-export declare const OverlayScrollbar: RuntimeConstructor;
+export declare const OverlayScrollbar: typeof import("./overlay-scrollbar.js").default;
 export declare const PasswordRequirements: RuntimeConstructor;
 export declare const ImageGallery: RuntimeConstructor;
 export declare const ConsentManager: RuntimeConstructor;

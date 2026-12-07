@@ -3,7 +3,30 @@ import test from "node:test";
 import * as published from "@wpmoo/ui/moo-ui.js";
 import * as facade from "../packages/astro/src/runtime/moo-ui.js";
 
-test("the facade forwards the identified Core exports without a synchronous Chart", () => {
+// The Core component module each aggregate export comes from.
+const sources = {
+  Combobox: ["combobox", "default"],
+  ConsentManager: ["consent", "default"],
+  ContextMenu: ["context-menu", "default"],
+  DataTable: ["datatable", "default"],
+  Datepicker: ["datepicker", "default"],
+  FloatingPanel: ["floating-panel", "default"],
+  ImageGallery: ["image-gallery", "default"],
+  MooCalendar: ["datepicker", "MooCalendar"],
+  MooDateRangePicker: ["datepicker", "MooDateRangePicker"],
+  OverlayScrollbar: ["overlay-scrollbar", "default"],
+  PasswordRequirements: ["password-requirements", "default"],
+  Sidebar: ["sidebar", "default"],
+  Slider: ["slider", "default"],
+  TableOfContents: ["toc", "default"],
+  initSheets: ["sheet", "initSheets"],
+};
+const component = async (name) => {
+  const [module, key] = sources[name];
+  return (await import(`@wpmoo/ui/${module}.js`))[key];
+};
+
+test("the facade keeps Core's aggregate exports, built from the component modules", async () => {
   const names = [
     "Combobox",
     "ConsentManager",
@@ -24,10 +47,14 @@ test("the facade forwards the identified Core exports without a synchronous Char
     Object.keys(facade).sort(),
     [...names, "initSheets", "loadChart", "default"].sort(),
   );
-  assert.equal(facade.default, published.default);
+  // The same names as Core's aggregate, so existing hosts keep working.
+  assert.deepEqual(Object.keys(facade).sort(), Object.keys(published).sort());
+  assert.deepEqual(Object.keys(facade.default).sort(), Object.keys(published.default).sort());
   for (const name of names) {
-    assert.equal(facade[name], published[name]);
-    assert.equal(facade.default[name], published[name]);
+    // Layout and the component facades use the component modules; sharing
+    // their constructors lets a host find Layout's instances.
+    assert.equal(facade[name], await component(name), name);
+    assert.equal(facade.default[name], facade[name]);
     assert.equal(typeof facade[name].getOrCreateInstance, "function");
     assert.equal(facade[name].getInstance(null), null);
     assert.equal(typeof facade[name].prototype.dispose, "function");
@@ -38,8 +65,7 @@ test("the facade forwards the identified Core exports without a synchronous Char
 
 test("the lazy loader shares the direct Chart constructor and its lifecycle", async () => {
   assert.equal(typeof facade.loadChart, "function");
-  assert.equal(facade.loadChart, published.loadChart);
-  assert.equal(facade.default.loadChart, published.loadChart);
+  assert.equal(facade.default.loadChart, facade.loadChart);
   const promise = facade.loadChart();
   assert.equal(typeof promise.then, "function");
   const [Chart, again, direct] = await Promise.all([
@@ -54,10 +80,10 @@ test("the lazy loader shares the direct Chart constructor and its lifecycle", as
   assert.equal(typeof Chart.prototype.dispose, "function");
 });
 
-test("the Sheet initializer forwards the published aggregate and its explicit lifecycle", () => {
+test("the Sheet initializer forwards the Sheet module and its explicit lifecycle", async () => {
   assert.equal(typeof facade.initSheets, "function");
-  assert.equal(facade.initSheets, published.initSheets);
-  assert.equal(facade.default.initSheets, published.initSheets);
+  assert.equal(facade.initSheets, await component("initSheets"));
+  assert.equal(facade.default.initSheets, facade.initSheets);
   const root = {
     nodeType: 9,
     defaultView: { bootstrap: { Offcanvas: {} } },
