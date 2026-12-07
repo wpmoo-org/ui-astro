@@ -2022,6 +2022,12 @@ declared static schema and compares normalized data and retained body with
 the native entry. Use the native `glob` default `retainBody: true`. Invalid
 warm edits fail every development request even if Astro's watcher retains
 the last valid record; valid edits recover after the native collection syncs.
+When the watcher misses an edit (for example one made on the host of a
+bind-mounted container), the entry still differs from its file after the
+settle window. The development gate then sends Vite's watcher the missed
+event for that file once (from `astro:server:setup`), so the native loader
+and Astro's route data reload as after an ordinary save, before it fails
+the request. Builds keep the strict gate unchanged.
 This adds no replacement loader, private Astro import or parser dependency.
 
 From the workspace root, `make ui-astro` serves the local demonstration on port 4322. Development asset sync has separate provenance; it does not change the

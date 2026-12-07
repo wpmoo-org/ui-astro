@@ -393,6 +393,20 @@ export default function moo(input = {}) {
             prerender: true,
           });
       },
+      "astro:server:setup": ({ server }) => {
+        // When an entry still disagrees with its file, the dev content gate
+        // sends the watcher event that was missed for that file
+        // (content/integrity.js), so the native loader and Astro's route
+        // data reload as they do after an ordinary save.
+        if (active && typeof server?.watcher?.emit === "function")
+          globalThis[Symbol.for("@wpmoo/astro/dev-watcher-event")] = (
+            event,
+            path,
+          ) => server.watcher.emit(event, path);
+      },
+      "astro:server:done": () => {
+        delete globalThis[Symbol.for("@wpmoo/astro/dev-watcher-event")];
+      },
       "astro:routes:resolved": ({ routes }) => {
         validateNotFoundRoutes(errorClaims, routes, root);
         validateResolvedRoutes(registry, routes);

@@ -514,3 +514,178 @@ test("development request validation completes before rendering and blocks stale
   );
   assert.equal(rendered, false);
 });
+
+test("a loaded entry that disagrees with its file names the file and the missed event; invalid content does not", async () => {
+  const input = {
+    collection: "page",
+    root,
+    base,
+    formats: ["md"],
+    schema: pageSchema,
+  };
+  const file = (id) => join(directory, "src/content/page", id);
+  const stale = async (entries, event, path) => {
+    const error = await validateMarkdownSource({ ...input, entries }).then(
+      () => assert.fail("the gate accepted a stale entry"),
+      (caught) => caught,
+    );
+    assert.deepEqual(error.staleSource, { event, path }, error.message);
+  };
+  // The store still holds the body and the frontmatter from before an edit.
+  await stale(
+    loaded.map((item) =>
+      item.id === "contact.md" ? { ...item, body: "Old body." } : item,
+    ),
+    "change",
+    file("contact.md"),
+  );
+  await stale(
+    loaded.map((item) =>
+      item.id === "contact.md"
+        ? { ...item, data: { ...item.data, title: "Old title" } }
+        : item,
+    ),
+    "change",
+    file("contact.md"),
+  );
+  // A new file the store has not seen, and a deleted one it still holds.
+  await stale(loaded.slice(1), "add", file("contact.md"));
+  await stale([...loaded, entry("phantom.md")], "unlink", file("phantom.md"));
+  const contact = new URL("contact.md", base);
+  try {
+    await writeFile(contact, "---\ntitle: contact.md\nstatus: nope\n---\nBody.\n");
+    const error = await validateMarkdownSource({
+      ...input,
+      entries: loaded,
+    }).then(
+      () => assert.fail("the gate accepted an invalid source"),
+      (caught) => caught,
+    );
+    assert.match(error.message, /fails schema/);
+    assert.equal(error.staleSource, undefined);
+  } finally {
+    await writeFile(contact, "---\ntitle: contact.md\nstatus: publish\n---\nBody.\n");
+  }
+});
+
+function staleError(
+  message = "page about.md body differs from its current source",
+  path = "/site/src/content/page/about.md",
+) {
+  const error = new TypeError(message);
+  error.staleSource = { event: "change", path };
+  return error;
+}
+
+test("an edit the watcher never reports is replayed once for its file, then renders", async () => {
+  let current = false;
+  const events = [];
+  const result = await runDevContentGate(
+    async () => {
+      if (!current) throw staleError();
+    },
+    async () => "rendered",
+    {
+      settleMs: 30,
+      stepMs: 5,
+      replay: (event, path) => {
+        events.push(`${event} ${path}`);
+        current = true;
+      },
+    },
+  );
+  assert.equal(result, "rendered");
+  assert.deepEqual(events, ["change /site/src/content/page/about.md"]);
+
+  // A request failed on this mismatch before (no event helped then), so its
+  // message is settled. The next edit is missed the same way and gives the
+  // same message: the gate replays the event instead of failing every later
+  // request until a restart.
+  current = false;
+  // Past the window in which a repeat of the same event is skipped.
+  await new Promise((resolve) => setTimeout(resolve, 40));
+  await assert.rejects(
+    () =>
+      runDevContentGate(
+        async () => {
+          throw staleError();
+        },
+        async () => assert.fail("rendered a stale entry"),
+        { settleMs: 30, stepMs: 5, replay: () => events.push("no-op") },
+      ),
+    /body differs/,
+  );
+  await new Promise((resolve) => setTimeout(resolve, 40));
+  await runDevContentGate(
+    async () => {
+      if (!current) throw staleError();
+    },
+    async () => "rendered",
+    {
+      settleMs: 30,
+      stepMs: 5,
+      replay: () => {
+        events.push("replay");
+        current = true;
+      },
+    },
+  );
+  assert.deepEqual(events.slice(1), ["no-op", "replay"]);
+});
+
+test("each stale file gets its own event, and requests that fail together send one", async () => {
+  const current = new Set();
+  const events = [];
+  const validate = async () => {
+    for (const id of ["index.md", "news.md"])
+      if (!current.has(id))
+        throw staleError(`page ${id} body differs from its current source`, `/site/${id}`);
+  };
+  const options = {
+    settleMs: 20,
+    stepMs: 5,
+    replay: (event, path) => {
+      events.push(path);
+      setTimeout(() => current.add(path.slice("/site/".length)), 10);
+    },
+  };
+  const results = await Promise.all(
+    [1, 2, 3].map(() => runDevContentGate(validate, async () => "ok", options)),
+  );
+  assert.deepEqual(results, ["ok", "ok", "ok"]);
+  assert.deepEqual(events, ["/site/index.md", "/site/news.md"]);
+});
+
+test("the dev gate replays only stale entries, once per file, and still fails what stays wrong", async () => {
+  let events = 0;
+  const replay = () => {
+    events += 1;
+  };
+  await assert.rejects(
+    () =>
+      runDevContentGate(
+        async () => {
+          throw new TypeError("page about.md current Markdown source fails schema at status: bad");
+        },
+        async () => assert.fail("rendered invalid content"),
+        { settleMs: 20, stepMs: 5, replay },
+      ),
+    /fails schema/,
+  );
+  assert.equal(events, 0, "invalid content is not a missed event");
+  await assert.rejects(
+    () =>
+      runDevContentGate(
+        async () => {
+          throw staleError(
+            "page draft.md body differs from its current source; native glob must retainBody",
+            "/site/draft.md",
+          );
+        },
+        async () => assert.fail("rendered a stale entry"),
+        { settleMs: 20, stepMs: 5, replay },
+      ),
+    /body differs/,
+  );
+  assert.equal(events, 1, "one event per file, then the mismatch fails");
+});
