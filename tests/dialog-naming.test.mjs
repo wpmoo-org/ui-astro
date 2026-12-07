@@ -40,6 +40,39 @@ test("a single-quoted title id keeps the title reference", async () => {
   assert.match(tag, /aria-labelledby="confirm-title"/u);
 });
 
+test("a title id is matched as HTML parses it", async () => {
+  for (const header of [
+    '<h2 class="modal-title" id="confirm&#45;title">Custom</h2>',
+    '<h2 class="modal-title" id="confirm&#x2D;title">Custom</h2>',
+    '<h2 class="modal-title" ID="confirm-title">Custom</h2>',
+    '<h2 class="modal-title" data-note="a > b" id=confirm-title>Custom</h2>',
+  ]) {
+    const tag = opening(await dialog({ header }));
+    assert.match(tag, /aria-labelledby="confirm-title"/u, header);
+  }
+});
+
+test("a title id in a comment or in text is not the title id", async () => {
+  for (const header of [
+    '<!-- <h2 id="confirm-title"> --><h2 class="modal-title">Custom</h2>',
+    '<h2 class="modal-title">Use id="confirm-title" here</h2>',
+  ]) {
+    const tag = opening(await dialog({ header }));
+    assert.match(tag, /aria-label="Delete entry\?"/u, header);
+    assert.doesNotMatch(tag, /aria-labelledby=/u, header);
+  }
+});
+
+test("a sheet header is matched the same way", async () => {
+  const sheet = async (header) =>
+    /<div[^>]*class="offcanvas[^"]*"[^>]*>/u.exec(clean(await renderer.render("components/Sheet.astro", {
+      props: { id: "menu", title: "Menu" },
+      slots: { default: "<p>Body</p>", header },
+    })))?.[0] ?? "";
+  assert.match(await sheet('<h2 ID="menu&#45;title">Menu</h2>'), /aria-labelledby="menu-title"/u);
+  assert.match(await sheet("<h2>Menu</h2>"), /aria-label="Menu"/u);
+});
+
 test("single selection marks only the option it shows and submits", async () => {
   const html = clean(await renderer.render("components/Combobox.astro", {
     props: {
