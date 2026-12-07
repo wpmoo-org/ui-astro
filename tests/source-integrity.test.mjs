@@ -633,7 +633,10 @@ test("an edit the watcher never reports is replayed once for its file, then rend
   assert.deepEqual(events.slice(1), ["no-op", "replay"]);
 });
 
-test("each stale file gets its own event, and requests that fail together send one", async () => {
+test("each stale file gets its own event, and requests that fail together send one", async (t) => {
+  // The replay window is measured in time, so the clock moves only when the
+  // test moves it: a slow machine cannot let the window lapse mid-test.
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: Date.now() });
   const current = new Set();
   const events = [];
   const validate = async () => {
@@ -649,10 +652,19 @@ test("each stale file gets its own event, and requests that fail together send o
       setTimeout(() => current.add(path.slice("/site/".length)), 10);
     },
   };
-  const results = await Promise.all(
+  let settled = false;
+  const results = Promise.all(
     [1, 2, 3].map(() => runDevContentGate(validate, async () => "ok", options)),
-  );
-  assert.deepEqual(results, ["ok", "ok", "ok"]);
+  ).finally(() => {
+    settled = true;
+  });
+  // Let every pending callback run, then move the clock one step.
+  const idle = () => new Promise((resolve) => setImmediate(resolve));
+  for (let step = 0; !settled && step < 100; step += 1) {
+    await idle();
+    t.mock.timers.tick(5);
+  }
+  assert.deepEqual(await results, ["ok", "ok", "ok"]);
   assert.deepEqual(events, ["/site/index.md", "/site/news.md"]);
 });
 
