@@ -117,6 +117,22 @@ test("the release finishes a slide in progress before it disposes", () => {
   assert.deepEqual(calls.slice(-3), ["pause", "slid", "dispose"]);
 });
 
+test("the release cancels a navigation Bootstrap queued behind that slide", () => {
+  const { Carousel, element, items, root } = fixture({ autoplay: 6000 });
+  const release = initCarousels(Carousel, root);
+  let queued;
+  // Bootstrap starts a queued to() from its slid handler, synchronously.
+  items[0].addEventListener("transitionend", () => {
+    queued = new Event("slide.bs.carousel", { cancelable: true });
+    element.dispatchEvent(queued);
+  });
+  release();
+  assert.equal(queued.defaultPrevented, true);
+  const later = new Event("slide.bs.carousel", { cancelable: true });
+  element.dispatchEvent(later);
+  assert.equal(later.defaultPrevented, false);
+});
+
 test("a released binding's listeners stay quiet after it binds again", () => {
   const { Carousel, calls, captions, element, play, root } = fixture({ autoplay: 6000 });
   initCarousels(Carousel, root)();

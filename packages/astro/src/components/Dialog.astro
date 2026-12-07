@@ -78,8 +78,10 @@ const decode = (value: string) =>
     return String.fromCodePoint(code > 0 && code <= 0x10ffff ? code : 0xfffd);
   });
 const hasTitleId = (html: string) =>
-  [...html.replace(/<!--[\s\S]*?-->/gu, "").matchAll(/<[a-z][^\s/>]*((?:[^>"']|"[^"]*"|'[^']*')*)>/giu)].some(
+  [...html.matchAll(/<!--[\s\S]*?(?:-->|$)|<[a-z][^\s/>]*((?:[^>"']|"[^"]*"|'[^']*')*)>/giu)].some(
     ([, attributes]) => {
+      // A comment matches without attributes.
+      if (attributes === undefined) return false;
       const id = [
         ...attributes.matchAll(/([^\s"'>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/gu),
       ].find((match) => match[1].toLowerCase() === "id");

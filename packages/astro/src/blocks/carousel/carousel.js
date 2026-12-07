@@ -124,11 +124,15 @@ export function initCarousels(Carousel, root = document) {
       // Bootstrap's dispose() leaves a running cycle's timer behind.
       carousel.pause();
       // A slide in progress finishes on its outgoing item's transitionend,
-      // which must run while the instance is still whole.
+      // which must run while the instance is still whole. Bootstrap starts
+      // a navigation it queued as that slide ends; cancel it.
+      const block = (event) => event.preventDefault();
+      element.addEventListener("slide.bs.carousel", block);
       for (const slide of slides) {
         if (slide.classList.contains("active")) slide.dispatchEvent(new Event("transitionend"));
       }
       carousel.dispose?.();
+      element.removeEventListener("slide.bs.carousel", block);
       bound.delete(element);
     }
     created.length = 0;

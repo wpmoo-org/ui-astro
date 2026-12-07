@@ -46,6 +46,7 @@ test("a title id is matched as HTML parses it", async () => {
     '<h2 class="modal-title" id="confirm&#x2D;title">Custom</h2>',
     '<h2 class="modal-title" ID="confirm-title">Custom</h2>',
     '<h2 class="modal-title" data-note="a > b" id=confirm-title>Custom</h2>',
+    '<h2 class="modal-title" data-note="<!--" id="confirm-title">Custom</h2>',
   ]) {
     const tag = opening(await dialog({ header }));
     assert.match(tag, /aria-labelledby="confirm-title"/u, header);
