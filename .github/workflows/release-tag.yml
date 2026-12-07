@@ -51,9 +51,18 @@ jobs:
         run: |
           if git show-ref --verify --quiet "refs/tags/$TAG"; then
             echo 'exists=true' >> "$GITHUB_OUTPUT"
-            echo "$TAG already exists; skipping. Retry publication by dispatching npm-publish.yml from that tag."
+            # A re-run of this job after the tag was created but publication was
+            # not dispatched finds its own tag; dispatch again in that case only.
+            if [ "$(git rev-parse "refs/tags/$TAG^{commit}")" = "$GITHUB_SHA" ]; then
+              echo 'own=true' >> "$GITHUB_OUTPUT"
+              echo "$TAG already points at this commit; dispatching publication again (npm-publish.yml skips a published version)."
+            else
+              echo 'own=false' >> "$GITHUB_OUTPUT"
+              echo "$TAG already exists; skipping. Retry publication by dispatching npm-publish.yml from that tag."
+            fi
           else
             echo 'exists=false' >> "$GITHUB_OUTPUT"
+            echo 'own=false' >> "$GITHUB_OUTPUT"
           fi
 
       - name: Create a lightweight tag at the merged commit
@@ -68,7 +77,7 @@ jobs:
             -f "ref=refs/tags/$TAG" -f "sha=$GITHUB_SHA"
 
       - name: Explicitly dispatch publication from the new tag
-        if: steps.existing.outputs.exists == 'false'
+        if: steps.existing.outputs.exists == 'false' || steps.existing.outputs.own == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.sdk.outputs.tag }}

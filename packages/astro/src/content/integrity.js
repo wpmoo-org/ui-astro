@@ -16,6 +16,20 @@ function inside(parent, child) {
   );
 }
 
+// A loaded entry that disagrees with its file on disk: the native store has
+// not taken in a change to that file yet. `staleSource` names the file and
+// the watcher event that would have reloaded it, so the dev gate can replay
+// an event the watcher missed. Every other error is about the content itself.
+function staleSource(message, event, path) {
+  const error = new TypeError(message);
+  if (typeof path === "string") error.staleSource = { event, path };
+  return error;
+}
+
+function sourceFile(rootPath, filePath) {
+  return typeof filePath === "string" ? join(rootPath, filePath) : undefined;
+}
+
 function localPath(value, label) {
   const url = value instanceof URL ? value : new URL(value);
   if (url.protocol !== "file:" || url.host || url.search || url.hash) {
@@ -122,12 +136,16 @@ export async function validateMarkdownSource({
       );
     loaded.set(entry.id, entry);
     if (!expected.has(entry.id))
-      throw new TypeError(
+      throw staleSource(
         `${collection} loaded ${entry.id} is undeclared by its source`,
+        "unlink",
+        sourceFile(rootPath, entry.filePath),
       );
     if (entry.filePath !== expected.get(entry.id)) {
-      throw new TypeError(
+      throw staleSource(
         `${collection} ${entry.id} filePath differs from its declared source`,
+        "change",
+        sourceFile(rootPath, expected.get(entry.id)),
       );
     }
     let current;
@@ -153,8 +171,10 @@ export async function validateMarkdownSource({
       );
     }
     if (!isDeepStrictEqual(entry.data, parsed.data)) {
-      throw new TypeError(
+      throw staleSource(
         `${collection} ${entry.id} data differs from its current source`,
+        "change",
+        sourceFile(rootPath, entry.filePath),
       );
     }
     // Astro's data store omits `body` when the Markdown file has no content,
@@ -162,15 +182,19 @@ export async function validateMarkdownSource({
     const body =
       entry.body ?? (current.content.trim() ? undefined : "");
     if (typeof body !== "string" || body !== current.content.trim()) {
-      throw new TypeError(
+      throw staleSource(
         `${collection} ${entry.id} body differs from its current source; native glob must retainBody`,
+        "change",
+        sourceFile(rootPath, entry.filePath),
       );
     }
   }
   for (const id of expected.keys()) {
     if (!loaded.has(id))
-      throw new TypeError(
+      throw staleSource(
         `${collection} source ${id} is missing from the native collection`,
+        "add",
+        sourceFile(rootPath, expected.get(id)),
       );
   }
 }
@@ -189,7 +213,12 @@ function normalizedJson(schema, raw, collection, id) {
   return result.data;
 }
 
-function validateJsonEntries(collection, entries, expected) {
+// A JSON file source is one watched file: any stale entry reloads it.
+function validateJsonEntries(collection, entries, expected, rootPath, file) {
+  const stale = (message, event, filePath) =>
+    file
+      ? staleSource(message, "change", file)
+      : staleSource(message, event, sourceFile(rootPath, filePath));
   if (!Array.isArray(entries))
     throw new TypeError(`${collection} JSON source needs loaded entries`);
   const loaded = new Set();
@@ -206,24 +235,32 @@ function validateJsonEntries(collection, entries, expected) {
     loaded.add(entry.id);
     const source = expected.get(entry.id);
     if (!source)
-      throw new TypeError(
+      throw stale(
         `${collection} loaded ${entry.id} is undeclared by its JSON source`,
+        "unlink",
+        entry.filePath,
       );
     if (entry.filePath !== source.filePath) {
-      throw new TypeError(
+      throw stale(
         `${collection} ${entry.id} filePath differs from its declared JSON source`,
+        "change",
+        source.filePath,
       );
     }
     if (!isDeepStrictEqual(entry.data, source.data)) {
-      throw new TypeError(
+      throw stale(
         `${collection} ${entry.id} data differs from its current source`,
+        "change",
+        source.filePath,
       );
     }
   }
   for (const id of expected.keys()) {
     if (!loaded.has(id))
-      throw new TypeError(
+      throw stale(
         `${collection} source ${id} is missing from the native collection`,
+        "add",
+        expected.get(id).filePath,
       );
   }
 }
@@ -302,7 +339,7 @@ export async function validateJsonDirectorySource({
       data,
     });
   }
-  validateJsonEntries(collection, entries, expected);
+  validateJsonEntries(collection, entries, expected, rootPath);
 }
 
 export async function validateJsonFileSource({
@@ -344,13 +381,32 @@ export async function validateJsonFileSource({
       data: normalizedJson(schema, item, collection, id),
     });
   }
-  validateJsonEntries(collection, entries, expected);
+  validateJsonEntries(collection, entries, expected, rootPath, actual);
 }
+
+// The integration stores a function that sends an event to Vite's file
+// watcher (`astro:server:setup`) under this key. The middleware runs in
+// Vite's module runner, which has its own copy of this module, so the two
+// meet on globalThis.
+const devWatcherKey = Symbol.for("@wpmoo/astro/dev-watcher-event");
 
 // The message of the last failure that outlasted the settle window. The same
 // failure on a later request is current content, not a pending reload, so it
 // throws without waiting again.
 let settledFailure;
+// Events replayed lately, by event and path, so requests that fail at the
+// same time send one event, not one each.
+const replayed = new Map();
+
+function replayOnce(replay, { event, path }, windowMs) {
+  const key = `${event}\0${path}`;
+  const now = Date.now();
+  if (now - (replayed.get(key) ?? -Infinity) < windowMs) return;
+  replayed.set(key, now);
+  for (const [other, at] of replayed)
+    if (now - at >= windowMs) replayed.delete(other);
+  replay(event, path);
+}
 
 /**
  * Validate the current content before a dev request. A save is seen by the
@@ -359,9 +415,33 @@ let settledFailure;
  * puts Astro's dev server into its error state, in which every watched file
  * change sends the browser a full reload; failing only on content that stays
  * invalid keeps an ordinary edit to one reload.
+ *
+ * The loader reloads a file only when the file watcher reports the change,
+ * and a watcher can miss one (an edit made on the host of a bind-mounted
+ * container is one case). The store then keeps the old entry, and Astro
+ * keeps the route data built from it, until a restart. So when a loaded
+ * entry still disagrees with its file after the settle window, the gate
+ * sends the watcher the event it missed for that file, once, and validates
+ * again; only an entry that still disagrees fails the request.
+ *
+ * Astro builds a request's route data before middleware runs, so a request
+ * that had to wait for the store was routed with the old entry. It renders
+ * through `rerender` (a rewrite to its own URL), which routes it again with
+ * the current entry.
  */
-export async function runDevContentGate(validate, next, { settleMs = 1200, stepMs = 50 } = {}) {
-  const deadline = Date.now() + settleMs;
+export async function runDevContentGate(
+  validate,
+  next,
+  {
+    settleMs = 1200,
+    stepMs = 50,
+    replay = globalThis[devWatcherKey],
+    rerender,
+  } = {},
+) {
+  let deadline = Date.now() + settleMs;
+  const sent = new Set();
+  let waited = false;
   for (;;) {
     try {
       await validate();
@@ -369,12 +449,25 @@ export async function runDevContentGate(validate, next, { settleMs = 1200, stepM
       break;
     } catch (error) {
       const message = String(error?.message ?? error);
-      if (message === settledFailure || Date.now() >= deadline) {
-        settledFailure = message;
-        throw error;
+      waited = true;
+      if (
+        Date.now() < deadline &&
+        (sent.size > 0 || message !== settledFailure)
+      ) {
+        await new Promise((resolve) => setTimeout(resolve, stepMs));
+        continue;
       }
-      await new Promise((resolve) => setTimeout(resolve, stepMs));
+      const source = error?.staleSource;
+      const key = source && `${source.event}\0${source.path}`;
+      if (key && !sent.has(key) && typeof replay === "function") {
+        sent.add(key);
+        replayOnce(replay, source, settleMs);
+        deadline = Date.now() + settleMs;
+        continue;
+      }
+      settledFailure = message;
+      throw error;
     }
   }
-  return next();
+  return waited && typeof rerender === "function" ? rerender() : next();
 }

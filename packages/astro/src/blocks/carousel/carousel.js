@@ -26,7 +26,12 @@ function prefersReducedMotion(view) {
   return Boolean(view?.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
 }
 
+/**
+ * Binds every unbound Carousel block under `root`; returns a function that
+ * stops and disposes the carousels this call bound.
+ */
 export function initCarousels(Carousel, root = document) {
+  const created = [];
   for (const element of root.querySelectorAll("[data-moo-carousel]")) {
     if (bound.has(element)) continue;
     bound.add(element);
@@ -37,8 +42,12 @@ export function initCarousels(Carousel, root = document) {
       pause: false,
     });
     const slides = Array.from(element.querySelectorAll(".carousel-item"));
+    // The release removes every listener this binding adds.
+    const listeners = new AbortController();
+    const on = (target, type, handler) => target?.addEventListener(type, handler, { signal: listeners.signal });
+    created.push({ element, carousel, slides, listeners });
     const captions = Array.from(element.querySelectorAll("[data-carousel-caption]"));
-    element.addEventListener("slide.bs.carousel", (event) => {
+    on(element, "slide.bs.carousel", (event) => {
       for (const index of nearbySlides(event.to, slides.length)) {
         const image = slides[index]?.querySelector("img[loading='lazy']");
         if (image) image.loading = "eager";
@@ -69,23 +78,23 @@ export function initCarousels(Carousel, root = document) {
         carousel.pause();
       }
     };
-    play?.addEventListener("click", () => {
+    on(play, "click", () => {
       playing = true;
       held = false;
       render();
       pause?.focus();
     });
-    pause?.addEventListener("click", () => {
+    on(pause, "click", () => {
       playing = false;
       render();
       play?.focus();
     });
     // The pointer only holds the cycle while it is inside.
-    element.addEventListener("mouseenter", () => {
+    on(element, "mouseenter", () => {
       held = true;
       if (playing) render();
     });
-    element.addEventListener("mouseleave", () => {
+    on(element, "mouseleave", () => {
       held = false;
       if (playing) render();
     });
@@ -96,12 +105,12 @@ export function initCarousels(Carousel, root = document) {
       playing = false;
       render();
     };
-    element.addEventListener("pointerdown", (event) => {
+    on(element, "pointerdown", (event) => {
       if (!event.target.closest("[data-carousel-play], [data-carousel-pause]")) stop();
     });
-    element.addEventListener("keydown", stop);
+    on(element, "keydown", stop);
     // Keyboard focus entering the carousel stops it until Play is pressed.
-    element.addEventListener("focusin", (event) => {
+    on(element, "focusin", (event) => {
       if (playing && !element.contains(event.relatedTarget)) {
         playing = false;
         render();
@@ -109,4 +118,23 @@ export function initCarousels(Carousel, root = document) {
     });
     render();
   }
+  return () => {
+    for (const { element, carousel, slides, listeners } of created) {
+      listeners.abort();
+      // Bootstrap's dispose() leaves a running cycle's timer behind.
+      carousel.pause();
+      // A slide in progress finishes on its outgoing item's transitionend,
+      // which must run while the instance is still whole. Bootstrap starts
+      // a navigation it queued as that slide ends; cancel it.
+      const block = (event) => event.preventDefault();
+      element.addEventListener("slide.bs.carousel", block);
+      for (const slide of slides) {
+        if (slide.classList.contains("active")) slide.dispatchEvent(new Event("transitionend"));
+      }
+      carousel.dispose?.();
+      element.removeEventListener("slide.bs.carousel", block);
+      bound.delete(element);
+    }
+    created.length = 0;
+  };
 }

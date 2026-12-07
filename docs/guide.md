@@ -24,7 +24,7 @@ For a short overview, see the [README](../README.md).
 - [Direct Moo Astro Starter](#direct-moo-astro-starter)
 - [Theme and plugin upgrades](#upgrade-a-theme-or-plugin)
 
-`@wpmoo/astro` composes Astro pages from the published `@wpmoo/ui@2.3.0` CSS, state script, and ESM components. Its package has 47 public component wrappers, a primitive Layout and a complete SiteLayout, four shared includes, three generic views, pure configuration and plugin-descriptor entrypoints, Page/Post descriptors, schemas, native queries and specialized views, and three CSS/runtime entrypoints. The demonstration routes stay in this repository and are not packed.
+`@wpmoo/astro` composes Astro pages from the published `@wpmoo/ui@2.3.0` CSS, state script, and ESM components. Its package has 47 public component wrappers, a primitive Layout and a complete SiteLayout, four shared includes, three generic views, pure configuration and plugin-descriptor entrypoints, Page/Post descriptors, schemas, native queries and specialized views, and four CSS/runtime entrypoints (styles, Bootstrap, Moo UI and consent). The demonstration routes stay in this repository and are not packed.
 
 `@wpmoo/astro` is licensed under the [MIT license](../packages/astro/LICENSE). It is the reusable foundation for independently licensed themes and extensions. The release workflow publishes the SDK from `packages/astro`. Third-party dependencies, including `@wpmoo/ui`, retain their own licenses.
 
@@ -844,7 +844,7 @@ import "@wpmoo/astro/styles.css";
 </script>
 ```
 
-The Bootstrap facade exposes the installed Bootstrap ESM namespace to the published Moo Sidebar runtime. The Moo facade re-exports the published Core ESM module; its optional components are initialized on caller-owned roots. Layout already loads both facades and initializes its own Sidebar. Its declaration covers the shared `getInstance`, `getOrCreateInstance`, construction and disposal lifecycle of the eight aggregate constructors and the asynchronously loaded Chart constructor. RC10 exposes `loadChart()` (also `MooUI.loadChart()`), with no synchronous aggregate `Chart` export. Repeated loads share the dedicated Chart module's constructor; Chart dependencies load only when requested.
+The Bootstrap facade exposes the installed Bootstrap ESM namespace to the published Moo Sidebar runtime. The Moo facade re-exports the published Core ESM module; its optional components are initialized on caller-owned roots. Layout already loads both facades and initializes its own Sidebar. Its declaration covers the shared `getInstance`, `getOrCreateInstance`, construction and disposal lifecycle of the 14 aggregate constructors and the asynchronously loaded Chart constructor. RC10 exposes `loadChart()` (also `MooUI.loadChart()`), with no synchronous aggregate `Chart` export. Repeated loads share the dedicated Chart module's constructor; Chart dependencies load only when requested.
 
 RC10 also exposes `initSheets(root)` through this facade. Call it after the Bootstrap facade is loaded to enable the published Sheet autofocus and open-on-load behavior on that Document or Element. It returns a disposer; the host owns when to initialize and dispose it. Layout does not initialize optional Sheets automatically.
 
@@ -1934,7 +1934,7 @@ a second router or translation database. The existing ten-profile matrix
 includes theme and MDX hosts; CMS interoperability, broader host versions and
 the final release decision remain separate gates.
 
-Published Moo UI 1.0.0 still writes English labels from its DataTable runtime (for example the live result summary and generated page controls) and DatePicker calendar runtime (navigation ARIA labels and preset names), even when a page language or date locale is supplied. Astro does not replace those scripts. A published Moo label configuration contract is needed before these interactive components can be certified for multilingual themes.
+Published Moo UI (2.3.0 at the current pin) still writes English labels from its DataTable runtime (for example the live result summary and generated page controls) and DatePicker calendar runtime (navigation ARIA labels and preset names), even when a page language or date locale is supplied. Astro does not replace those scripts. A published Moo label configuration contract is needed before these interactive components can be certified for multilingual themes.
 
 ## Develop and verify
 
@@ -2022,12 +2022,18 @@ declared static schema and compares normalized data and retained body with
 the native entry. Use the native `glob` default `retainBody: true`. Invalid
 warm edits fail every development request even if Astro's watcher retains
 the last valid record; valid edits recover after the native collection syncs.
+When the watcher misses an edit (for example one made on the host of a
+bind-mounted container), the entry still differs from its file after the
+settle window. The development gate then sends Vite's watcher the missed
+event for that file once (from `astro:server:setup`), so the native loader
+and Astro's route data reload as after an ordinary save, before it fails
+the request. Builds keep the strict gate unchanged.
 This adds no replacement loader, private Astro import or parser dependency.
 
 From the workspace root, `make ui-astro` serves the local demonstration on port 4322. Development asset sync has separate provenance; it does not change the
-tracked release pin and never substitutes for the published 1.0.0 release.
+tracked release pin and never substitutes for the published release pin.
 
-For an Astro-only development asset update, use `make ui-astro-sync MODE=dev UI_PACKAGE_TARBALL=/absolute/path/to/ui.tgz`. The native npm install keeps lockfile resolution enabled and uses `--no-save` so unrelated locked dependencies and tracked release inputs stay unchanged. A local correction candidate may intentionally differ from 1.0.0's recorded CSS bytes; the release artifact guard must reject it. Restore the published package with `npm ci` for release checks.
+For an Astro-only development asset update, use `make ui-astro-sync MODE=dev UI_PACKAGE_TARBALL=/absolute/path/to/ui.tgz`. The native npm install keeps lockfile resolution enabled and uses `--no-save` so unrelated locked dependencies and tracked release inputs stay unchanged. A local correction candidate may intentionally differ from the pinned release's recorded CSS bytes; the release artifact guard must reject it. Restore the published package with `npm ci` for release checks.
 
 The `moo()` integration separates the default build and sync Vite caches from the development cache, so these commands can run while the existing development server stays open. An explicit host `vite.cacheDir` remains unchanged; a host choosing its own cache must keep concurrent commands isolated. After a runtime upgrade, reload the browser to request the current modules. The live regression `python3 tests/test_dev_runtime_build.py` uses the existing 4322 server and checks that a build preserves public runtime responses and selected Page/Post routes.
 
@@ -2085,7 +2091,7 @@ the primary built page in Chromium without a server. See
 [COMPATIBILITY.md](../packages/astro/COMPATIBILITY.md) for verified runtime scope and remaining
 release gates.
 
-The exact public exports and packed files are recorded in `packages/astro/contracts/astro-public-surface.json`. The published Core export targets and hashes are recorded in `packages/astro/contracts/ui-1.5.0-package.json`. The release gate checks the registry lock, installed Core bytes, archive closure, and public export map without reading the sibling HTML checkout or using the network.
+The exact public exports and packed files are recorded in `packages/astro/contracts/astro-public-surface.json`. The published Core export targets and hashes are recorded in `packages/astro/contracts/ui-2.3.0-package.json`. The release gate checks the registry lock, installed Core bytes, archive closure, and public export map without reading the sibling HTML checkout or using the network.
 
 ## Direct Moo Astro Starter
 

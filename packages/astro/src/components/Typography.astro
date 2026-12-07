@@ -46,7 +46,7 @@ const classes = [
 }
 {
   variant === "page-description" ? (
-    <p {...rest} class={classes}>
+    <p {...rest} id={id || undefined} class={classes}>
       <slot>{content}</slot>
     </p>
   ) : null
@@ -74,21 +74,21 @@ const classes = [
 }
 {
   variant === "muted" ? (
-    <span {...rest} class={classes}>
+    <span {...rest} id={id || undefined} class={classes}>
       <slot>{content}</slot>
     </span>
   ) : null
 }
 {
   variant === "section-label" ? (
-    <span {...rest} class={classes}>
+    <span {...rest} id={id || undefined} class={classes}>
       <slot>{content}</slot>
     </span>
   ) : null
 }
 {
   variant === "inline-code" ? (
-    <code {...rest} class={className || undefined}>
+    <code {...rest} id={id || undefined} class={className || undefined}>
       <slot>{content}</slot>
     </code>
   ) : null

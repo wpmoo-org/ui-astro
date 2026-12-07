@@ -275,5 +275,16 @@ const controlProps = { carouselId: id, innerId, pauseControl: cycles && pauseCon
 <script>
   import { bootstrap } from "../../runtime/bootstrap.js";
   import { initCarousels } from "./carousel.js";
-  initCarousels(bootstrap.Carousel);
+  // Bind on the first load and after each view transition; release the
+  // previous page's instances before Astro swaps it out.
+  let release: (() => void) | null = null;
+  const start = () => {
+    if (!release) release = initCarousels(bootstrap.Carousel);
+  };
+  start();
+  document.addEventListener("astro:page-load", start);
+  document.addEventListener("astro:before-swap", () => {
+    release?.();
+    release = null;
+  });
 </script>

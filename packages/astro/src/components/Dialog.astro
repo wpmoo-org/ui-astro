@@ -62,8 +62,35 @@ const slotHtml = async (name: string) =>
   !rawContent && Astro.slots.has(name) ? (await Astro.slots.render(name)).trim() : "";
 const headerHtml = await slotHtml("header");
 const footerHtml = await slotHtml("footer");
+const contentHtml = rawContent ? await Astro.slots.render("content") : "";
 const showHeader =
   title || description || headerHtml || Astro.slots.has("icon");
+// A header or content slot replaces the title heading; name the dialog by
+// the title text then, unless the slot carries the title id itself.
+const titleId = `${id}-title`;
+// Reads each start tag's id as HTML parses it: any case, character
+// references decoded, comments skipped.
+const entities: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+const decode = (value: string) =>
+  value.replace(/&(?:#(\d+)|#x([\da-f]+)|([a-z]+));?/giu, (reference, decimal, hex, name) => {
+    if (name) return entities[name.toLowerCase()] ?? reference;
+    const code = Number.parseInt(decimal ?? hex, decimal ? 10 : 16);
+    return String.fromCodePoint(code > 0 && code <= 0x10ffff ? code : 0xfffd);
+  });
+const hasTitleId = (html: string) =>
+  [...html.matchAll(/<!--[\s\S]*?(?:-->|$)|<[a-z][^\s/>]*((?:[^>"']|"[^"]*"|'[^']*')*)>/giu)].some(
+    ([, attributes]) => {
+      // A comment matches without attributes.
+      if (attributes === undefined) return false;
+      const id = [
+        ...attributes.matchAll(/([^\s"'>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/gu),
+      ].find((match) => match[1].toLowerCase() === "id");
+      return id !== undefined && decode(id[2] ?? id[3] ?? id[4] ?? "") === titleId;
+    },
+  );
+const titleRendered = rawContent
+  ? hasTitleId(contentHtml)
+  : showHeader && (!headerHtml || hasTitleId(headerHtml));
 ---
 
 <div
@@ -71,8 +98,8 @@ const showHeader =
   class:list={["modal", "fade", className]}
   id={id}
   tabindex="-1"
-  aria-label={ariaLabel || undefined}
-  aria-labelledby={!ariaLabel && title ? `${id}-title` : undefined}
+  aria-label={ariaLabel || (title && !titleRendered ? title : undefined)}
+  aria-labelledby={!ariaLabel && title && titleRendered ? titleId : undefined}
   aria-describedby={describedby || descriptionId || undefined}
   aria-hidden="true"
   dir={direction || undefined}
@@ -83,7 +110,7 @@ const showHeader =
     <div class="modal-content">
       {
         rawContent ? (
-          <slot name="content" />
+          <Fragment set:html={contentHtml} />
         ) : showHeader ? (
           <div class:list={["modal-header", headerClass]}>
             {headerHtml ? (

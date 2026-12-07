@@ -102,5 +102,19 @@ const items = categories.map((category) => ({ id: category.id, title: localize(c
 
 <script>
   import { initConsent } from "../../runtime/consent.js";
-  initConsent();
+  // Bind on the first load and after each view transition; release the
+  // previous page's instances before Astro swaps it out.
+  let release: (() => void) | null = null;
+  const start = () => {
+    if (release) return;
+    // Core allows one manager per document; the swapped-in card needs its own.
+    const manager = initConsent();
+    release = () => manager?.dispose();
+  };
+  start();
+  document.addEventListener("astro:page-load", start);
+  document.addEventListener("astro:before-swap", () => {
+    release?.();
+    release = null;
+  });
 </script>

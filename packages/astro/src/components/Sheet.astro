@@ -24,6 +24,32 @@ const {
   class: className = "",
   ...rest
 } = Astro.props;
+const hasHeader = Astro.slots.has("header");
+const headerHtml = hasHeader ? await Astro.slots.render("header") : "";
+// A header slot replaces the title heading; name the sheet by the title text
+// then, unless the slot carries the title id itself.
+const titleId = `${id}-title`;
+// Reads each start tag's id as HTML parses it: any case, character
+// references decoded, comments skipped.
+const entities: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+const decode = (value: string) =>
+  value.replace(/&(?:#(\d+)|#x([\da-f]+)|([a-z]+));?/giu, (reference, decimal, hex, name) => {
+    if (name) return entities[name.toLowerCase()] ?? reference;
+    const code = Number.parseInt(decimal ?? hex, decimal ? 10 : 16);
+    return String.fromCodePoint(code > 0 && code <= 0x10ffff ? code : 0xfffd);
+  });
+const hasTitleId = (html: string) =>
+  [...html.matchAll(/<!--[\s\S]*?(?:-->|$)|<[a-z][^\s/>]*((?:[^>"']|"[^"]*"|'[^']*')*)>/giu)].some(
+    ([, attributes]) => {
+      // A comment matches without attributes.
+      if (attributes === undefined) return false;
+      const id = [
+        ...attributes.matchAll(/([^\s"'>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/gu),
+      ].find((match) => match[1].toLowerCase() === "id");
+      return id !== undefined && decode(id[2] ?? id[3] ?? id[4] ?? "") === titleId;
+    },
+  );
+const titleRendered = !hasHeader || hasTitleId(headerHtml);
 ---
 
 <div
@@ -31,22 +57,22 @@ const {
   class:list={["offcanvas", `offcanvas-${placement}`, "sheet", className]}
   tabindex="-1"
   id={id}
-  aria-label={ariaLabel || undefined}
-  aria-labelledby={!ariaLabel && title ? `${id}-title` : undefined}
+  aria-label={ariaLabel || (title && !titleRendered ? title : undefined)}
+  aria-labelledby={!ariaLabel && title && titleRendered ? titleId : undefined}
   data-bs-backdrop={!backdrop ? "false" : undefined}
   data-bs-scroll={scroll ? "true" : undefined}
 >
   {
-    title || Astro.slots.has("header") ? (
+    title || hasHeader ? (
       <div class="offcanvas-header">
-        {Astro.slots.has("header") ? (
-          <slot name="header" />
+        {hasHeader ? (
+          <Fragment set:html={headerHtml} />
         ) : (
-          <h2 class="offcanvas-title" id={`${id}-title`}>
+          <h2 class="offcanvas-title" id={titleId}>
             {title}
           </h2>
         )}
-        {!Astro.slots.has("header") ? (
+        {!hasHeader ? (
           <CloseButton ariaLabel={closeLabel} dismiss="offcanvas" />
         ) : null}
       </div>

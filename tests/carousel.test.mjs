@@ -53,6 +53,7 @@ function fixture({ autoplay, reducedMotion = false, slides = 3 } = {}) {
   const instance = {
     cycle: () => calls.push("cycle"),
     pause: () => calls.push("pause"),
+    dispose: () => calls.push("dispose"),
   };
   const Carousel = {
     options: null,
@@ -62,7 +63,7 @@ function fixture({ autoplay, reducedMotion = false, slides = 3 } = {}) {
       return instance;
     },
   };
-  return { Carousel, calls, captions, element, images, live, pause, play, root: { querySelectorAll: () => [element] } };
+  return { Carousel, calls, captions, element, images, items, live, pause, play, root: { querySelectorAll: () => [element] } };
 }
 
 test("nearby slides wrap around the sequence", () => {
@@ -93,6 +94,59 @@ test("a manual carousel starts at once without Bootstrap's ride or interval", ()
   // The target photo and both neighbours load; the caption follows the slide.
   assert.deepEqual(images.map((image) => image.loading), ["eager", "eager", "eager"]);
   assert.deepEqual(captions.map((caption) => caption.classList.contains("d-none")), [true, false, true]);
+});
+
+test("the release stops and disposes the carousels it bound, which can bind again", () => {
+  const { Carousel, calls, root } = fixture({ autoplay: 6000 });
+  const release = initCarousels(Carousel, root);
+  assert.deepEqual(initCarousels(Carousel, root)(), undefined);
+  assert.equal(calls.includes("dispose"), false);
+  release();
+  assert.deepEqual(calls.slice(-2), ["pause", "dispose"]);
+  initCarousels(Carousel, root);
+  assert.equal(calls.at(-1), "cycle");
+});
+
+test("the release finishes a slide in progress before it disposes", () => {
+  const { Carousel, calls, items, root } = fixture({ autoplay: 6000 });
+  const release = initCarousels(Carousel, root);
+  // Bootstrap waits for transitionend on the outgoing, still active item.
+  items[0].addEventListener("transitionend", () => calls.push("slid"));
+  items[1].addEventListener("transitionend", () => calls.push("wrong item"));
+  release();
+  assert.deepEqual(calls.slice(-3), ["pause", "slid", "dispose"]);
+});
+
+test("the release cancels a navigation Bootstrap queued behind that slide", () => {
+  const { Carousel, element, items, root } = fixture({ autoplay: 6000 });
+  const release = initCarousels(Carousel, root);
+  let queued;
+  // Bootstrap starts a queued to() from its slid handler, synchronously.
+  items[0].addEventListener("transitionend", () => {
+    queued = new Event("slide.bs.carousel", { cancelable: true });
+    element.dispatchEvent(queued);
+  });
+  release();
+  assert.equal(queued.defaultPrevented, true);
+  const later = new Event("slide.bs.carousel", { cancelable: true });
+  element.dispatchEvent(later);
+  assert.equal(later.defaultPrevented, false);
+});
+
+test("a released binding's listeners stay quiet after it binds again", () => {
+  const { Carousel, calls, captions, element, play, root } = fixture({ autoplay: 6000 });
+  initCarousels(Carousel, root)();
+  initCarousels(Carousel, root);
+  play.dispatchEvent(new Event("click"));
+  assert.equal(calls.filter((call) => call === "cycle").length, 3);
+
+  const slide = new Event("slide.bs.carousel");
+  slide.to = 1;
+  let toggles = 0;
+  const toggle = captions[1].classList.toggle;
+  captions[1].classList.toggle = (...args) => (toggles++, toggle(...args));
+  element.dispatchEvent(slide);
+  assert.equal(toggles, 1);
 });
 
 test("autoplay cycles with Pause shown and a silent live region", () => {

@@ -393,5 +393,16 @@ const linkData = (index: number) => ({
 
 <script>
   import { initImageGalleries } from "../../runtime/image-gallery.js";
-  initImageGalleries();
+  // Bind on the first load and after each view transition; release the
+  // previous page's instances before Astro swaps it out.
+  let release: (() => void) | null = null;
+  const start = () => {
+    if (!release) release = initImageGalleries();
+  };
+  start();
+  document.addEventListener("astro:page-load", start);
+  document.addEventListener("astro:before-swap", () => {
+    release?.();
+    release = null;
+  });
 </script>

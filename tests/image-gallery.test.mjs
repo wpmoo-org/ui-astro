@@ -128,7 +128,9 @@ test("dialog fills the screen below a breakpoint and accepts a full layout", asy
   );
   assert.match(source, /fullscreenDown \? `modal-fullscreen-\$\{fullscreenDown\}-down` : ""/u);
   assert.match(source, /Unknown Dialog fullscreenDown breakpoint/u);
-  assert.match(source, /<slot name="content" \/>/u);
+  // The content slot is rendered once, so the title id it carries can name the dialog.
+  assert.match(source, /const contentHtml = rawContent \? await Astro\.slots\.render\("content"\) : "";/u);
+  assert.match(source, /rawContent \? \(\n\s*<Fragment set:html=\{contentHtml\} \/>/u);
   assert.match(source, /rawContent \? null : <div class:list=\{\["modal-body", bodyClass\]\}><slot \/><\/div>/u);
 });
 

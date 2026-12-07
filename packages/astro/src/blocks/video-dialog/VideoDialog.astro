@@ -44,4 +44,5 @@ if (source.protocol !== "https:") {
 <script>
   import { initVideoDialogs } from "./video-dialog.js";
   initVideoDialogs();
+  document.addEventListener("astro:page-load", () => initVideoDialogs());
 </script>

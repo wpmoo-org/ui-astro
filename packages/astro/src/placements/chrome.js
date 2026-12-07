@@ -12,8 +12,13 @@ export function emptySiteChrome(profile, { href, locale, title }) {
     taxonomyGroups: [],
     navigation: [],
     breadcrumbs:
-      href === homeHref
+      canonicalHref(href) === canonicalHref(homeHref)
         ? [{ label: title }]
         : [{ label: profile.site.brand, href: homeHref }, { label: title }],
   };
+}
+
+// Same trailing-slash rule as site/chrome.js.
+function canonicalHref(href) {
+  return href.replace(/\/$/u, "") || "/";
 }

@@ -600,9 +600,19 @@ const jsonLd = metadata?.jsonLd && robots === undefined
         tocInstances.clear();
       });
 
-      document
-        .querySelectorAll('[data-slot="sidebar-wrapper"]')
-        .forEach((root) => MooUI.Sidebar.getOrCreateInstance(root));
+      const sidebarInstances = new Set<InstanceType<typeof MooUI.Sidebar>>();
+      const initializeSidebars = () =>
+        document
+          .querySelectorAll('[data-slot="sidebar-wrapper"]')
+          .forEach((root) =>
+            sidebarInstances.add(MooUI.Sidebar.getOrCreateInstance(root)),
+          );
+      initializeSidebars();
+      document.addEventListener("astro:page-load", initializeSidebars);
+      document.addEventListener("astro:before-swap", () => {
+        sidebarInstances.forEach((instance) => instance.dispose());
+        sidebarInstances.clear();
+      });
 
       // A Dialog placed inside the page content, such as an Image Gallery
       // lightbox in a Markdown entry, would stay in the stacking context of
