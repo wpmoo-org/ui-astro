@@ -84,15 +84,23 @@ test("runtime JSON cannot close its script element", () => {
 });
 
 test("the demo page renders the card outside main with equal answers", async () => {
+  // Reads the built demo: run `npm run build` first, as CI does.
   const page = await readFile(
     new URL("../apps/demo/dist/preview/blocks/consent/index.html", import.meta.url),
     "utf8",
-  );
+  ).catch((error) => {
+    if (error.code === "ENOENT")
+      throw new Error("the demo is not built: run `npm run build` before `npm test`");
+    throw error;
+  });
   const card = page.match(/<aside[^>]*id="consent"[^>]*>/u)?.[0] ?? "";
   for (const attribute of ['role="dialog"', 'aria-modal="false"', "data-consent", "hidden"]) {
     assert.ok(card.includes(attribute), attribute);
   }
-  const main = page.slice(page.indexOf("<main"), page.indexOf("</main>"));
+  const mainStart = page.indexOf("<main");
+  const mainEnd = page.indexOf("</main>");
+  assert.ok(mainStart >= 0 && mainEnd > mainStart, "the page has one main element");
+  const main = page.slice(mainStart, mainEnd);
   assert.ok(!main.includes('id="consent"'), "the card sits in the overlay slot, outside main");
   const switches = [...page.matchAll(/<input[^>]*role="switch"[^>]*>/gu)].map(([tag]) => tag);
   assert.equal(switches.length, 3);

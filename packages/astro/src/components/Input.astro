@@ -46,6 +46,9 @@ if (hasLabel === hasAriaLabel) {
 if (hasLabel && !id.trim()) {
   throw new Error("Visible input labels require id");
 }
+if ((help || invalidFeedback) && !id.trim()) {
+  throw new Error("Input help and invalidFeedback require id");
+}
 const describedBy = [
   describedby,
   help ? `${id}-help` : "",

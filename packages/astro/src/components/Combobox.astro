@@ -258,13 +258,13 @@ const listboxId = `${id}-listbox`;
             {"options" in item ? (
               <li
                 role="group"
-                aria-labelledby={`${id}-${item.label}-group`}
+                aria-labelledby={`${id}-group-${itemIndex + 1}`}
                 class="combobox-group"
                 data-combobox-group
               >
                 <div
                   class="dropdown-header combobox-group-label"
-                  id={`${id}-${item.label}-group`}
+                  id={`${id}-group-${itemIndex + 1}`}
                 >
                   {item.label}
                 </div>
@@ -278,7 +278,7 @@ const listboxId = `${id}-listbox`;
                         role="option"
                         data-value={option.value}
                         aria-selected={
-                          selectedValues.includes(option.value)
+                          selectedOptions.includes(option)
                             ? "true"
                             : "false"
                         }
@@ -318,7 +318,7 @@ const listboxId = `${id}-listbox`;
                   role="option"
                   data-value={item.value}
                   aria-selected={
-                    selectedValues.includes(item.value) ? "true" : "false"
+                    selectedOptions.includes(item) ? "true" : "false"
                   }
                   aria-current={
                     highlighted?.value === item.value ? "true" : undefined

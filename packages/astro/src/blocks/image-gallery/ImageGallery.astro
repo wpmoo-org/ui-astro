@@ -394,4 +394,5 @@ const linkData = (index: number) => ({
 <script>
   import { initImageGalleries } from "../../runtime/image-gallery.js";
   initImageGalleries();
+  document.addEventListener("astro:page-load", () => initImageGalleries());
 </script>

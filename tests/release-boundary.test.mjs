@@ -152,12 +152,19 @@ test("the accepted CSS and runtime facades are exact public entrypoints", async 
       /public export map/,
     );
   }
+  // Archive paths are relative to packages/astro: the demo app and other
+  // workspace files can only enter it through a path that leaves the package.
+  for (const path of record.files) {
+    assert.equal(
+      path.split("/").includes(".."),
+      false,
+      `${path} must stay inside the package`,
+    );
+  }
   for (const privatePath of [
-    "apps/demo/pages/index.astro",
-    "apps/demo/content.config.ts",
-    "apps/demo/content/page/en/contact.md",
-    "src/styles/layout.css",
     "contracts/layout-surface.snapshot.json",
+    "contracts/rc9-package.json",
+    "contracts/rc10-package.json",
   ]) {
     assert.equal(
       record.files.includes(privatePath),

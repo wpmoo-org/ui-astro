@@ -71,7 +71,7 @@ export function placementVitePlugin(getProfile) {
       );
       if (needsContent && !profile.hostContentConfig)
         throw new TypeError(
-          "Native content blocks require src/content.config.ts or .js",
+          "Native content blocks require src/content.config.ts, .mts, .js or .mjs",
         );
       const collections = needsContent
         ? `import { collections } from ${JSON.stringify(profile.hostContentConfig)}; export { collections };`

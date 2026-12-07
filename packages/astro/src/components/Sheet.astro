@@ -24,6 +24,12 @@ const {
   class: className = "",
   ...rest
 } = Astro.props;
+const hasHeader = Astro.slots.has("header");
+const headerHtml = hasHeader ? await Astro.slots.render("header") : "";
+// A header slot replaces the title heading; name the sheet by the title text
+// then, unless the slot carries the title id itself.
+const titleId = `${id}-title`;
+const titleRendered = !hasHeader || headerHtml.includes(`id="${titleId}"`);
 ---
 
 <div
@@ -31,22 +37,22 @@ const {
   class:list={["offcanvas", `offcanvas-${placement}`, "sheet", className]}
   tabindex="-1"
   id={id}
-  aria-label={ariaLabel || undefined}
-  aria-labelledby={!ariaLabel && title ? `${id}-title` : undefined}
+  aria-label={ariaLabel || (title && !titleRendered ? title : undefined)}
+  aria-labelledby={!ariaLabel && title && titleRendered ? titleId : undefined}
   data-bs-backdrop={!backdrop ? "false" : undefined}
   data-bs-scroll={scroll ? "true" : undefined}
 >
   {
-    title || Astro.slots.has("header") ? (
+    title || hasHeader ? (
       <div class="offcanvas-header">
-        {Astro.slots.has("header") ? (
-          <slot name="header" />
+        {hasHeader ? (
+          <Fragment set:html={headerHtml} />
         ) : (
-          <h2 class="offcanvas-title" id={`${id}-title`}>
+          <h2 class="offcanvas-title" id={titleId}>
             {title}
           </h2>
         )}
-        {!Astro.slots.has("header") ? (
+        {!hasHeader ? (
           <CloseButton ariaLabel={closeLabel} dismiss="offcanvas" />
         ) : null}
       </div>

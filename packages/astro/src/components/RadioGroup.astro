@@ -51,10 +51,10 @@ const feedbackId = `${name}-feedback`;
             required={required}
             aria-invalid={invalid ? "true" : undefined}
             aria-describedby={
-              item.description || feedback
+              item.description || (invalid && feedback)
                 ? [
                     item.description ? `${item.id}-description` : "",
-                    feedback ? feedbackId : "",
+                    invalid && feedback ? feedbackId : "",
                   ]
                     .filter(Boolean)
                     .join(" ")

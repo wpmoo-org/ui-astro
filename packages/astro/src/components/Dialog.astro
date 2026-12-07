@@ -64,6 +64,11 @@ const headerHtml = await slotHtml("header");
 const footerHtml = await slotHtml("footer");
 const showHeader =
   title || description || headerHtml || Astro.slots.has("icon");
+// The title heading is replaced by a header or content slot; name the dialog
+// by the title text then, unless the slot carries the title id itself.
+const titleId = `${id}-title`;
+const titleRendered =
+  !rawContent && showHeader && (!headerHtml || headerHtml.includes(`id="${titleId}"`));
 ---
 
 <div
@@ -71,8 +76,8 @@ const showHeader =
   class:list={["modal", "fade", className]}
   id={id}
   tabindex="-1"
-  aria-label={ariaLabel || undefined}
-  aria-labelledby={!ariaLabel && title ? `${id}-title` : undefined}
+  aria-label={ariaLabel || (title && !titleRendered ? title : undefined)}
+  aria-labelledby={!ariaLabel && title && titleRendered ? titleId : undefined}
   aria-describedby={describedby || descriptionId || undefined}
   aria-hidden="true"
   dir={direction || undefined}

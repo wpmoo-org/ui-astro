@@ -276,4 +276,5 @@ const controlProps = { carouselId: id, innerId, pauseControl: cycles && pauseCon
   import { bootstrap } from "../../runtime/bootstrap.js";
   import { initCarousels } from "./carousel.js";
   initCarousels(bootstrap.Carousel);
+  document.addEventListener("astro:page-load", () => initCarousels(bootstrap.Carousel));
 </script>

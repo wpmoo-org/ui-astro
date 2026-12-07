@@ -48,6 +48,9 @@ if (hasLabel === hasAriaLabel) {
 if (hasLabel && !id.trim()) {
   throw new Error("Visible textarea labels require id");
 }
+if ((help || invalidFeedback) && !id.trim()) {
+  throw new Error("Textarea help and invalidFeedback require id");
+}
 const describedBy = [
   describedby,
   help ? `${id}-help` : "",

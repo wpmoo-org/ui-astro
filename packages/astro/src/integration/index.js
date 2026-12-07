@@ -572,7 +572,7 @@ export default function moo(input = {}) {
           ),
           taxonomies: registry.taxonomies.map((taxonomy) => taxonomy.id),
           hostContentConfig:
-            ["content.config.ts", "content.config.js", "content.config.mjs"]
+            ["content.config.ts", "content.config.mts", "content.config.js", "content.config.mjs"]
               .map((name) => new URL(name, config.srcDir))
               .filter((url) => existsSync(url))
               .map(fileURLToPath)[0] ?? null,

@@ -26,19 +26,20 @@ const {
   as === "form" ? (
     <form
       {...rest}
+      id={id || undefined}
       class:list={["field-form", className]}
       novalidate={novalidate}
     >
       <slot />
     </form>
   ) : as === "fieldset" ? (
-    <fieldset {...rest} class:list={["field-fieldset", className]}>
+    <fieldset {...rest} id={id || undefined} class:list={["field-fieldset", className]}>
       <legend class="field-legend">{legend}</legend>
       {text ? <div class="field-description form-text">{text}</div> : null}
       <slot />
     </fieldset>
   ) : as === "group" ? (
-    <div {...rest} class:list={["field-group", className]}>
+    <div {...rest} id={id || undefined} class:list={["field-group", className]}>
       <slot />
     </div>
   ) : as === "description" ? (
@@ -62,6 +63,7 @@ const {
   ) : (
     <div
       {...rest}
+      id={id || undefined}
       class:list={["field", className]}
       data-invalid={invalid ? "true" : undefined}
     >

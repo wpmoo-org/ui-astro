@@ -68,6 +68,15 @@ export function translationGraph(sources, profile, fallback, hrefFor) {
   return { members, locales: profile?.locales ?? [fallback] };
 }
 
+// Links whose target page is noindex. They stay in the visible language
+// switcher but are not hreflang alternates: a noindex page is never listed
+// in the sitemap, which rejects an alternate it does not list.
+const noindexLinks = new WeakSet();
+
+export function isIndexedLink(link) {
+  return !noindexLinks.has(link);
+}
+
 export function languageLinks(graph, type, entry) {
   if (entry.data?.status !== "publish")
     throw new TypeError(
@@ -77,7 +86,10 @@ export function languageLinks(graph, type, entry) {
   return Object.freeze(
     graph.locales.flatMap((locale) => {
       const item = group?.get(locale);
-      return item?.href ? [Object.freeze({ locale, href: item.href })] : [];
+      if (!item?.href) return [];
+      const link = Object.freeze({ locale, href: item.href });
+      if (item.entry.data?.seo?.noindex === true) noindexLinks.add(link);
+      return [link];
     }),
   );
 }

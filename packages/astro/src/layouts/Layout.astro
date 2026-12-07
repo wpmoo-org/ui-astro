@@ -600,9 +600,12 @@ const jsonLd = metadata?.jsonLd && robots === undefined
         tocInstances.clear();
       });
 
-      document
-        .querySelectorAll('[data-slot="sidebar-wrapper"]')
-        .forEach((root) => MooUI.Sidebar.getOrCreateInstance(root));
+      const initializeSidebars = () =>
+        document
+          .querySelectorAll('[data-slot="sidebar-wrapper"]')
+          .forEach((root) => MooUI.Sidebar.getOrCreateInstance(root));
+      initializeSidebars();
+      document.addEventListener("astro:page-load", initializeSidebars);
 
       // A Dialog placed inside the page content, such as an Image Gallery
       // lightbox in a Markdown entry, would stay in the stacking context of

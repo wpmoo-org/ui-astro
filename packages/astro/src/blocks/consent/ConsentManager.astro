@@ -103,4 +103,5 @@ const items = categories.map((category) => ({ id: category.id, title: localize(c
 <script>
   import { initConsent } from "../../runtime/consent.js";
   initConsent();
+  document.addEventListener("astro:page-load", () => initConsent());
 </script>
