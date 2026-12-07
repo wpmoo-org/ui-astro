@@ -29,7 +29,11 @@ const headerHtml = hasHeader ? await Astro.slots.render("header") : "";
 // A header slot replaces the title heading; name the sheet by the title text
 // then, unless the slot carries the title id itself.
 const titleId = `${id}-title`;
-const titleRendered = !hasHeader || headerHtml.includes(`id="${titleId}"`);
+const hasTitleId = (html: string) =>
+  [...html.matchAll(/\sid\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/gu)].some(
+    (match) => (match[1] ?? match[2] ?? match[3]) === titleId,
+  );
+const titleRendered = !hasHeader || hasTitleId(headerHtml);
 ---
 
 <div

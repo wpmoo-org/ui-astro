@@ -53,6 +53,7 @@ function fixture({ autoplay, reducedMotion = false, slides = 3 } = {}) {
   const instance = {
     cycle: () => calls.push("cycle"),
     pause: () => calls.push("pause"),
+    dispose: () => calls.push("dispose"),
   };
   const Carousel = {
     options: null,
@@ -93,6 +94,17 @@ test("a manual carousel starts at once without Bootstrap's ride or interval", ()
   // The target photo and both neighbours load; the caption follows the slide.
   assert.deepEqual(images.map((image) => image.loading), ["eager", "eager", "eager"]);
   assert.deepEqual(captions.map((caption) => caption.classList.contains("d-none")), [true, false, true]);
+});
+
+test("the release stops and disposes the carousels it bound, which can bind again", () => {
+  const { Carousel, calls, root } = fixture({ autoplay: 6000 });
+  const release = initCarousels(Carousel, root);
+  assert.deepEqual(initCarousels(Carousel, root)(), undefined);
+  assert.equal(calls.includes("dispose"), false);
+  release();
+  assert.deepEqual(calls.slice(-2), ["pause", "dispose"]);
+  initCarousels(Carousel, root);
+  assert.equal(calls.at(-1), "cycle");
 });
 
 test("autoplay cycles with Pause shown and a silent live region", () => {

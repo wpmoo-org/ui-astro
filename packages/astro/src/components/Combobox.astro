@@ -91,6 +91,9 @@ const selectedOptions = options.filter(
   (item) => selectedValues.includes(item.value) || item.selected,
 );
 const selectedOption = selectedOptions[0];
+// Single selection shows and submits only the first selected option.
+const isSelected = (option: (typeof options)[number]) =>
+  multiple ? selectedOptions.includes(option) : option === selectedOption;
 const highlighted =
   highlightFirst && !selectedOption
     ? options.find((item) => !item.disabled)
@@ -278,7 +281,7 @@ const listboxId = `${id}-listbox`;
                         role="option"
                         data-value={option.value}
                         aria-selected={
-                          selectedOptions.includes(option)
+                          isSelected(option)
                             ? "true"
                             : "false"
                         }
@@ -318,7 +321,7 @@ const listboxId = `${id}-listbox`;
                   role="option"
                   data-value={item.value}
                   aria-selected={
-                    selectedOptions.includes(item) ? "true" : "false"
+                    isSelected(item) ? "true" : "false"
                   }
                   aria-current={
                     highlighted?.value === item.value ? "true" : undefined

@@ -26,7 +26,12 @@ function prefersReducedMotion(view) {
   return Boolean(view?.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
 }
 
+/**
+ * Binds every unbound Carousel block under `root`; returns a function that
+ * stops and disposes the carousels this call bound.
+ */
 export function initCarousels(Carousel, root = document) {
+  const created = [];
   for (const element of root.querySelectorAll("[data-moo-carousel]")) {
     if (bound.has(element)) continue;
     bound.add(element);
@@ -36,6 +41,7 @@ export function initCarousels(Carousel, root = document) {
       ride: false,
       pause: false,
     });
+    created.push([element, carousel]);
     const slides = Array.from(element.querySelectorAll(".carousel-item"));
     const captions = Array.from(element.querySelectorAll("[data-carousel-caption]"));
     element.addEventListener("slide.bs.carousel", (event) => {
@@ -109,4 +115,13 @@ export function initCarousels(Carousel, root = document) {
     });
     render();
   }
+  return () => {
+    for (const [element, carousel] of created) {
+      // Bootstrap's dispose() leaves a running cycle's timer behind.
+      carousel.pause();
+      carousel.dispose?.();
+      bound.delete(element);
+    }
+    created.length = 0;
+  };
 }
