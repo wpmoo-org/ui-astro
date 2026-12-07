@@ -689,3 +689,34 @@ test("the dev gate replays only stale entries, once per file, and still fails wh
   );
   assert.equal(events, 1, "one event per file, then the mismatch fails");
 });
+
+test("a request that waited for the store renders again; one that did not renders once", async () => {
+  const calls = [];
+  const options = {
+    settleMs: 30,
+    stepMs: 5,
+    replay: () => {},
+    rerender: async () => {
+      calls.push("rerender");
+      return "rerendered";
+    },
+  };
+  const next = async () => {
+    calls.push("next");
+    return "rendered";
+  };
+  assert.equal(await runDevContentGate(async () => {}, next, options), "rendered");
+  let attempts = 0;
+  assert.equal(
+    await runDevContentGate(
+      async () => {
+        attempts += 1;
+        if (attempts < 3) throw staleError("page late.md body differs from its current source", "/site/late.md");
+      },
+      next,
+      options,
+    ),
+    "rerendered",
+  );
+  assert.deepEqual(calls, ["next", "rerender"]);
+});

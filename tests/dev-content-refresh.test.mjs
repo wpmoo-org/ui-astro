@@ -89,29 +89,18 @@ test("edits the watcher misses render after startup instead of failing every req
   assert.match(first.body, /Some first text\./u);
 
   // Body edit, then frontmatter and body, then the same mismatch message a
-  // second time: every request renders, and the page shows the edit.
+  // second time: the first request after each edit renders the edit.
   for (const [title, word] of [
     ["About", "second"],
     ["About us", "third"],
     ["About us", "fourth"],
   ]) {
     await write("src/content/page/about.md", about(title, word));
-    // As after an ordinary save, Astro's route data may need a moment after
-    // the store has the edit; no request may fail meanwhile.
     const started = Date.now();
-    let shown = [];
-    for (let attempt = 0; attempt < 40; attempt += 1) {
-      const { status, body } = await load();
-      shown = body.match(/<h1[^>]*>[^<]*<\/h1>|<p>Some [^<]*<\/p>/gu) ?? [];
-      assert.equal(status, 200, `${body.slice(0, 2000)}\n${output}`);
-      if (
-        body.includes(`Some ${word} text.`) &&
-        new RegExp(`>\\s*${title}\\s*<`, "u").test(body)
-      )
-        break;
-      await pause(100);
-    }
+    const { status, body } = await load();
+    const shown = body.match(/<h1[^>]*>[^<]*<\/h1>|<p>Some [^<]*<\/p>/gu) ?? [];
     const report = `${Date.now() - started} ms; ${shown.join(" ")}\n--- server ---\n${output}`;
+    assert.equal(status, 200, report);
     assert.ok(shown.includes(`<p>Some ${word} text.</p>`), report);
     assert.ok(shown.some((html) => html.endsWith(`>${title}</h1>`)), report);
   }

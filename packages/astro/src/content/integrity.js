@@ -423,6 +423,11 @@ function replayOnce(replay, { event, path }, windowMs) {
  * entry still disagrees with its file after the settle window, the gate
  * sends the watcher the event it missed for that file, once, and validates
  * again; only an entry that still disagrees fails the request.
+ *
+ * Astro builds a request's route data before middleware runs, so a request
+ * that had to wait for the store was routed with the old entry. It renders
+ * through `rerender` (a rewrite to its own URL), which routes it again with
+ * the current entry.
  */
 export async function runDevContentGate(
   validate,
@@ -431,10 +436,12 @@ export async function runDevContentGate(
     settleMs = 1200,
     stepMs = 50,
     replay = globalThis[devWatcherKey],
+    rerender,
   } = {},
 ) {
   let deadline = Date.now() + settleMs;
   const sent = new Set();
+  let waited = false;
   for (;;) {
     try {
       await validate();
@@ -442,6 +449,7 @@ export async function runDevContentGate(
       break;
     } catch (error) {
       const message = String(error?.message ?? error);
+      waited = true;
       if (
         Date.now() < deadline &&
         (sent.size > 0 || message !== settledFailure)
@@ -461,5 +469,5 @@ export async function runDevContentGate(
       throw error;
     }
   }
-  return next();
+  return waited && typeof rerender === "function" ? rerender() : next();
 }
