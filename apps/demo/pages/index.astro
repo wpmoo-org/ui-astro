@@ -227,8 +227,9 @@ const metadata = Astro.site
 </Layout>
 
 <script>
-  import MooUI from "@wpmoo/astro/runtime/moo-ui.js";
-  const { Datepicker, DataTable } = MooUI;
+  // Each component loads its own Core module, not the whole Moo UI bundle.
+  import DataTable from "@wpmoo/astro/runtime/datatable.js";
+  import Datepicker from "@wpmoo/astro/runtime/datepicker.js";
 
   document.querySelectorAll("[data-datepicker]").forEach((root) => {
     Datepicker.getOrCreateInstance(root);
@@ -236,7 +237,7 @@ const metadata = Astro.site
   async function initializeCharts() {
     const roots = document.querySelectorAll(".chart");
     if (!roots.length) return;
-    const Chart = await MooUI.loadChart();
+    const { default: Chart } = await import("@wpmoo/astro/runtime/chart.js");
     roots.forEach((root) => Chart.getOrCreateInstance(root));
   }
   void initializeCharts();

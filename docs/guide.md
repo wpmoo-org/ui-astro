@@ -833,18 +833,19 @@ import "@wpmoo/astro/styles.css";
 
 <script>
   import "@wpmoo/astro/runtime/bootstrap.js";
-  import { loadChart } from "@wpmoo/astro/runtime/moo-ui.js";
   async function initializeCharts() {
     const roots = document.querySelectorAll(".chart");
     if (!roots.length) return;
-    const Chart = await loadChart();
+    const { default: Chart } = await import("@wpmoo/astro/runtime/chart.js");
     roots.forEach((root) => Chart.getOrCreateInstance(root));
   }
   void initializeCharts();
 </script>
 ```
 
-The Bootstrap facade exposes the installed Bootstrap ESM namespace to the published Moo Sidebar runtime. The Moo facade re-exports the published Core ESM module; its optional components are initialized on caller-owned roots. Layout already loads both facades and initializes its own Sidebar. Its declaration covers the shared `getInstance`, `getOrCreateInstance`, construction and disposal lifecycle of the 14 aggregate constructors and the asynchronously loaded Chart constructor. RC10 exposes `loadChart()` (also `MooUI.loadChart()`), with no synchronous aggregate `Chart` export. Repeated loads share the dedicated Chart module's constructor; Chart dependencies load only when requested.
+Each Core component module has its own facade: `runtime/chart.js`, `combobox.js`, `context-menu.js`, `datatable.js`, `datepicker.js`, `floating-panel.js`, `image-gallery.js`, `overlay-scrollbar.js`, `password-requirements.js`, `sheet.js` (`initSheets`), `sidebar.js`, `slider.js` and `toc.js`. Import the ones a page uses, so it loads only those components. Layout loads only its Sidebar, Table of Contents and Overlay Scrollbar modules. The aggregate `runtime/moo-ui.js` bundles its own copies: a page that imports it loads those three twice, and its constructors do not find Layout's instances.
+
+The Bootstrap facade exposes the installed Bootstrap ESM namespace to the published Moo Sidebar runtime. The Moo facade re-exports the published Core ESM module; its optional components are initialized on caller-owned roots. Its declaration covers the shared `getInstance`, `getOrCreateInstance`, construction and disposal lifecycle of the 14 aggregate constructors and the asynchronously loaded Chart constructor. RC10 exposes `loadChart()` (also `MooUI.loadChart()`), with no synchronous aggregate `Chart` export. Repeated loads share the dedicated Chart module's constructor; Chart dependencies load only when requested.
 
 RC10 also exposes `initSheets(root)` through this facade. Call it after the Bootstrap facade is loaded to enable the published Sheet autofocus and open-on-load behavior on that Document or Element. It returns a disposer; the host owns when to initialize and dispose it. Layout does not initialize optional Sheets automatically.
 

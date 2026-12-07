@@ -71,3 +71,58 @@ test("the Sheet initializer forwards the published aggregate and its explicit li
   assert.notEqual(next, dispose);
   next();
 });
+
+// Each Core component module has its own facade, so a page loads only the
+// modules it uses instead of the whole Moo UI bundle.
+const componentModules = {
+  chart: ["default"],
+  combobox: ["default"],
+  "context-menu": ["default"],
+  datatable: ["default"],
+  datepicker: ["default", "MooCalendar", "MooDateRangePicker"],
+  "floating-panel": ["default"],
+  "image-gallery": ["default", "initImageGalleries"],
+  "overlay-scrollbar": ["default"],
+  "password-requirements": ["default", "passwordRequirementStates"],
+  sheet: ["initSheets"],
+  sidebar: ["default"],
+  slider: ["default"],
+  toc: ["default"],
+};
+
+test("each component facade forwards its own published Core module", async () => {
+  for (const [name, exports] of Object.entries(componentModules)) {
+    const [own, core] = await Promise.all([
+      import(`../packages/astro/src/runtime/${name}.js`),
+      import(`@wpmoo/ui/${name}.js`),
+    ]);
+    assert.deepEqual(Object.keys(own).sort(), [...exports].sort(), name);
+    for (const key of exports) assert.equal(own[key], core[key], `${name} ${key}`);
+    if (own.default) {
+      assert.equal(typeof own.default.getOrCreateInstance, "function", name);
+      assert.equal(own.default.getInstance(null), null, name);
+    }
+  }
+});
+
+test("each component facade is a public export with its own types", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const manifest = JSON.parse(
+    await readFile(new URL("../packages/astro/package.json", import.meta.url), "utf8"),
+  );
+  for (const name of Object.keys(componentModules)) {
+    assert.equal(manifest.exports[`./runtime/${name}.js`], `./src/runtime/${name}.js`, name);
+    assert.ok(manifest.files.includes(`src/runtime/${name}.d.ts`), name);
+  }
+});
+
+test("Layout loads only the Core modules it uses, not the whole bundle", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const layout = await readFile(
+    new URL("../packages/astro/src/layouts/Layout.astro", import.meta.url),
+    "utf8",
+  );
+  assert.doesNotMatch(layout, /runtime\/moo-ui\.js/u);
+  for (const name of ["overlay-scrollbar", "sidebar", "toc"])
+    assert.match(layout, new RegExp(`from "\\.\\./runtime/${name}\\.js"`, "u"), name);
+});

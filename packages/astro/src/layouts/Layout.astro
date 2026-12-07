@@ -384,9 +384,12 @@ const jsonLd = metadata?.jsonLd && robots === undefined
     </div>
     <script>
       import { bootstrap } from "../runtime/bootstrap.js";
-      import MooUI from "../runtime/moo-ui.js";
+      // Only the Core modules Layout uses, not the whole Moo UI bundle.
+      import OverlayScrollbar from "../runtime/overlay-scrollbar.js";
+      import Sidebar from "../runtime/sidebar.js";
+      import TableOfContents from "../runtime/toc.js";
 
-      const tocInstances = new Set<InstanceType<typeof MooUI.TableOfContents>>();
+      const tocInstances = new Set<InstanceType<typeof TableOfContents>>();
       const readingBarReleases = new Set<() => void>();
       function initializeReadingBars() {
         readingBarReleases.forEach((release) => release());
@@ -449,7 +452,7 @@ const jsonLd = metadata?.jsonLd && robots === undefined
             const height = compact && !panel.hidden ? panel.getBoundingClientRect().height : 0;
             if (height !== previousHeight) {
               previousHeight = height;
-              navs.forEach((nav) => MooUI.TableOfContents.getInstance(nav)?.refresh({ activationOffset: 0 }));
+              navs.forEach((nav) => TableOfContents.getInstance(nav)?.refresh({ activationOffset: 0 }));
             }
             if (alignedTarget && root) {
               const top = root === document.scrollingElement ? Math.max(0, panel.closest("header")?.getBoundingClientRect().bottom ?? 0) : root.getBoundingClientRect().top;
@@ -539,7 +542,7 @@ const jsonLd = metadata?.jsonLd && robots === undefined
             panel.hidden = true;
             panel.inert = true;
             delete panel.dataset.readingBarVisible;
-            navs.forEach((nav) => MooUI.TableOfContents.getInstance(nav)?.refresh({ activationOffset: 0 }));
+            navs.forEach((nav) => TableOfContents.getInstance(nav)?.refresh({ activationOffset: 0 }));
           });
         });
       }
@@ -550,7 +553,7 @@ const jsonLd = metadata?.jsonLd && robots === undefined
         document.querySelectorAll<HTMLElement>('[data-moo-overlay-scrollbar="true"]').forEach((owner) => {
           const main = owner.querySelector<HTMLElement>("#main-content");
           let scrollElement: Element | null = null;
-          let instance: InstanceType<typeof MooUI.OverlayScrollbar> | null = null;
+          let instance: InstanceType<typeof OverlayScrollbar> | null = null;
           const synchronize = () => {
             const next = main && ["auto", "scroll"].includes(getComputedStyle(main).overflowY)
               ? main : document.scrollingElement;
@@ -558,7 +561,7 @@ const jsonLd = metadata?.jsonLd && robots === undefined
             instance?.dispose();
             instance = null;
             scrollElement = next;
-            if (next) instance = MooUI.OverlayScrollbar.getOrCreateInstance(owner, { scrollElement: next });
+            if (next) instance = OverlayScrollbar.getOrCreateInstance(owner, { scrollElement: next });
           };
           synchronize();
           window.addEventListener("resize", synchronize);
@@ -582,7 +585,7 @@ const jsonLd = metadata?.jsonLd && robots === undefined
       }
       function initializeToc() {
         document.querySelectorAll("[data-toc]").forEach((root) => {
-          tocInstances.add(MooUI.TableOfContents.getOrCreateInstance(root));
+          tocInstances.add(TableOfContents.getOrCreateInstance(root));
         });
       }
       initializeToc();
@@ -600,12 +603,12 @@ const jsonLd = metadata?.jsonLd && robots === undefined
         tocInstances.clear();
       });
 
-      const sidebarInstances = new Set<InstanceType<typeof MooUI.Sidebar>>();
+      const sidebarInstances = new Set<InstanceType<typeof Sidebar>>();
       const initializeSidebars = () =>
         document
           .querySelectorAll('[data-slot="sidebar-wrapper"]')
           .forEach((root) =>
-            sidebarInstances.add(MooUI.Sidebar.getOrCreateInstance(root)),
+            sidebarInstances.add(Sidebar.getOrCreateInstance(root)),
           );
       initializeSidebars();
       document.addEventListener("astro:page-load", initializeSidebars);

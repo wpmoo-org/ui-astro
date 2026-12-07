@@ -381,19 +381,36 @@ void [
   import "@wpmoo/astro/runtime/bootstrap.js";
   import MooUI from "@wpmoo/astro/runtime/moo-ui.js";
   import { initConsent } from "@wpmoo/astro/runtime/consent.js";
+  // One module per Core component: a page loads only what it imports.
+  import type Chart from "@wpmoo/astro/runtime/chart.js";
+  import Combobox from "@wpmoo/astro/runtime/combobox.js";
+  import ContextMenu from "@wpmoo/astro/runtime/context-menu.js";
+  import DataTable from "@wpmoo/astro/runtime/datatable.js";
+  import Datepicker, { MooCalendar, MooDateRangePicker } from "@wpmoo/astro/runtime/datepicker.js";
+  import FloatingPanel from "@wpmoo/astro/runtime/floating-panel.js";
+  import ImageGallery, { initImageGalleries } from "@wpmoo/astro/runtime/image-gallery.js";
+  import OverlayScrollbar from "@wpmoo/astro/runtime/overlay-scrollbar.js";
+  import PasswordRequirements from "@wpmoo/astro/runtime/password-requirements.js";
+  import { initSheets } from "@wpmoo/astro/runtime/sheet.js";
+  import Sidebar from "@wpmoo/astro/runtime/sidebar.js";
+  import Slider from "@wpmoo/astro/runtime/slider.js";
+  import TableOfContents from "@wpmoo/astro/runtime/toc.js";
   void initConsent;
   void MooUI.Sidebar;
-  const disposeSheets = MooUI.initSheets(document);
+  void [ContextMenu, DataTable, Datepicker, MooCalendar, MooDateRangePicker, FloatingPanel];
+  void [ImageGallery, initImageGalleries, OverlayScrollbar, PasswordRequirements, Sidebar, Slider, TableOfContents];
+  const disposeSheets = initSheets(document);
   window.addEventListener("pagehide", disposeSheets, { once: true });
   async function initializeCharts() {
     const roots = document.querySelectorAll(".chart");
     if (!roots.length) return;
-    const Chart = await MooUI.loadChart();
-    roots.forEach((root) => Chart.getOrCreateInstance(root));
+    // Chart.js loads only on a page that has a chart.
+    const { default: LazyChart }: { default: typeof Chart } = await import("@wpmoo/astro/runtime/chart.js");
+    roots.forEach((root) => LazyChart.getOrCreateInstance(root));
   }
   void initializeCharts();
   const combobox = document
     .getElementById("consumer-multiple-input")
     ?.closest(".combobox");
-  if (combobox) MooUI.Combobox.getOrCreateInstance(combobox);
+  if (combobox) Combobox.getOrCreateInstance(combobox);
 </script>
