@@ -18,7 +18,7 @@ import xml.etree.ElementTree as ET
 
 SDK_ROOT = Path(__file__).resolve().parents[1] / "packages" / "astro"
 LEGACY_SDK_SHA = "26777197360fa216c99606864bbde1242da10097063978e069c4e9edc26a2276"
-PINS = {"astro": "7.3.8", "bootstrap": "5.3.8",
+PINS = {"astro": "7.4.7", "bootstrap": "5.3.8",
         "@astrojs/mdx": "8.0.3", "@astrojs/check": "0.9.10", "typescript": "6.0.3"}
 ARCHIVE_ITEMS = {
     "archive": ("announcement", "update"),
@@ -419,7 +419,7 @@ class StarterTests(unittest.TestCase):
 
     def test_sealed_runtime_and_retained_runner(self):
         proof = self.proof
-        require(proof["schema_version"] == 2 and proof["kind"] == "astro-moo-starter" and proof["runtime"]["node"] in ("v22.12.0", "v22.23.2", "v26.8.1"), "runtime evidence differs")
+        require(proof["schema_version"] == 2 and proof["kind"] == "astro-moo-starter" and proof["runtime"]["node"] in ("v22.12.0", "v22.23.2", "v22.23.5", "v26.8.1"), "runtime evidence differs")
         for name, digest in self.request["scripts_sha256"].items():
             require(sha(owned(ROOT, name)) == digest, "retained runner differs")
         for phase in ("before", "after"):

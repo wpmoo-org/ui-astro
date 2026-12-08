@@ -191,9 +191,9 @@ test("incompatible peer evidence must be npm ERESOLVE for the exact certified As
       {
         status: 1,
         stderr:
-          'npm error ERESOLVE\nnpm error peer astro@"7.3.8" from @wpmoo/astro',
+          'npm error ERESOLVE\nnpm error peer astro@"7.4.7" from @wpmoo/astro',
       },
-      "7.3.8",
+      "7.4.7",
     ),
   );
   for (const result of [
@@ -203,7 +203,7 @@ test("incompatible peer evidence must be npm ERESOLVE for the exact certified As
     { status: 1, stderr: 'npm error ERESOLVE peer astro@"7.3.4"' },
   ]) {
     assert.throws(
-      () => assertPeerConflict(result, "7.3.8"),
+      () => assertPeerConflict(result, "7.4.7"),
       /incompatible host must fail/,
     );
   }

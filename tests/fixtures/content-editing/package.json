@@ -7,8 +7,8 @@
     "build": "astro build"
   },
   "dependencies": {
-    "@wpmoo/astro": "file:../wpmoo-astro-0.1.1.tgz",
-    "astro": "7.3.8"
+    "@wpmoo/astro": "file:../wpmoo-astro-0.2.0.tgz",
+    "astro": "7.4.7"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.10",
