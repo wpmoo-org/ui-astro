@@ -606,12 +606,29 @@ the default term links. Two resolved replacements for one page are an error.
 ### Content aside and table of contents
 
 `aside` accepts physical `side: "left" | "right"`, `columns: 2..6`,
-`breakpoint: "md" | "lg" | "xl" | "xxl"` (default `"xl"`), optional `sticky`, `gap: 0..5` (default `5`),
+`breakpoint: "md" | "lg" | "xl" | "xxl"` (default `"xl"`), optional `sticky` or `stickyLast`, `gap: 0..5` (default `5`),
 and `mobile`:
 
 - `collapse-before`: one accessible disclosure before content.
 - `stack-after` (default): the same aside body follows content below the breakpoint.
 - `hidden`: the aside is visible only from the selected breakpoint.
+
+`sticky: true` pins the whole aside. `stickyLast: N` (default `0`) instead pins
+only the last `N` rendered children of the aside as one group while the main
+column scrolls; the children above it scroll away as usual. The two options
+cannot be combined. From the aside breakpoint, on viewports at least `48rem`
+tall, the aside stretches to the row height and the group sticks
+`var(--moo-content-aside-pin-top, 1.5rem)` below the top of the scroll area;
+set that property to clear a pinned header. Below the breakpoint, or on shorter
+viewports, nothing is pinned, and the order and the `mobile` mode are
+unchanged. Scripts, styles and other box-less children are not counted. If
+the rendered aside HTML cannot be split safely (unbalanced tags), it renders
+unchanged without pinning. The pinned group is a `div` with the aside's own
+`gap`, so wrapping the boxes yourself is not needed.
+
+```js
+aside: { side: "right", columns: 4, breakpoint: "lg", stickyLast: 2 },
+```
 
 An empty rendered aside reserves no column. `aside: null` disables the frame's
 aside for that page. RTL keeps the requested physical desktop side. TOC uses

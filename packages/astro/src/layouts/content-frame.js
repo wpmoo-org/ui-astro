@@ -77,11 +77,87 @@ export function contentFrameClasses(aside, dir = "ltr") {
       sizes[1],
       before ? "order-1" : "order-2",
       first ? rules.first : rules.last,
-      "align-self-start",
+      // A pinned group needs the aside to stretch to the row height.
+      ...(aside.stickyLast > 0 ? [] : ["align-self-start"]),
       ...(aside.sticky ? [rules.sticky] : []),
       ...(aside.mobile === "hidden" ? ["d-none", rules.visible] : []),
     ],
     trigger: rules.trigger,
     visible: rules.visible,
   };
+}
+
+const voidTags = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);
+const rawTags = new Set(["script", "style", "textarea", "title"]);
+// Children that render no box: they never count towards `stickyLast`.
+const boxless = new Set(["script", "style", "template", "link", "meta", "noscript"]);
+const tagStart = /<(\/?)([A-Za-z][A-Za-z0-9:-]*)/y;
+
+/**
+ * Splits rendered aside HTML before its last `count` top-level element
+ * children (scripts, styles and similar box-less elements are not counted and
+ * stay with the following content). Returns null when there is nothing to pin
+ * or the HTML is not balanced enough to split safely; the caller then renders
+ * the aside unchanged.
+ */
+export function splitAsideChildren(html, count) {
+  if (!Number.isInteger(count) || count <= 0 || typeof html !== "string") return null;
+  const children = [];
+  const stack = [];
+  let start = 0;
+  let index = 0;
+  while (index < html.length) {
+    if (html.startsWith("<!--", index)) {
+      const end = html.indexOf("-->", index + 4);
+      if (end < 0) return null;
+      index = end + 3;
+      continue;
+    }
+    if (html[index] !== "<") {
+      index += 1;
+      continue;
+    }
+    tagStart.lastIndex = index;
+    const match = tagStart.exec(html);
+    if (!match) {
+      index += 1;
+      continue;
+    }
+    let end = index + match[0].length;
+    let quote = "";
+    for (; end < html.length; end += 1) {
+      const char = html[end];
+      if (quote) {
+        if (char === quote) quote = "";
+      } else if (char === '"' || char === "'") quote = char;
+      else if (char === ">") break;
+    }
+    if (end >= html.length) return null;
+    const name = match[2].toLowerCase();
+    const next = end + 1;
+    if (match[1]) {
+      if (stack.pop() !== name) return null;
+      if (stack.length === 0) children.push({ start, name });
+      index = next;
+      continue;
+    }
+    if (stack.length === 0) start = index;
+    if (voidTags.has(name) || html[end - 1] === "/") {
+      if (stack.length === 0) children.push({ start, name });
+      index = next;
+      continue;
+    }
+    stack.push(name);
+    index = next;
+    if (rawTags.has(name)) {
+      const close = html.toLowerCase().indexOf(`</${name}`, index);
+      if (close < 0) return null;
+      index = close;
+    }
+  }
+  if (stack.length) return null;
+  const boxes = children.filter((child) => !boxless.has(child.name));
+  if (boxes.length === 0) return null;
+  const at = boxes[Math.max(0, boxes.length - count)].start;
+  return { before: html.slice(0, at), pinned: html.slice(at) };
 }

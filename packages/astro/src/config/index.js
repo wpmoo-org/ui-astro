@@ -347,6 +347,7 @@ export const contentAsideSchema = z.strictObject({
   columns: z.number().int().min(2).max(6).optional(),
   breakpoint: z.enum(["md", "lg", "xl", "xxl"]).optional(),
   sticky: z.boolean().optional(),
+  stickyLast: z.number().int().min(0).optional(),
   mobile: z.enum(["collapse-before", "stack-after", "hidden"]).optional(),
   gap: z.number().int().min(0).max(5).optional(),
 });
@@ -355,6 +356,7 @@ const asideDefaults = Object.freeze({
   columns: 3,
   breakpoint: "xl",
   sticky: false,
+  stickyLast: 0,
   mobile: "stack-after",
   gap: 5,
 });
@@ -545,6 +547,8 @@ function mergeLayout(...layers) {
           for (const [field, option] of Object.entries(value)) {
             if (option !== undefined) aside[field] = option;
           }
+          if (aside.sticky && aside.stickyLast > 0)
+            throw new TypeError("aside sticky and stickyLast cannot be combined");
           output.aside = { ...aside };
         }
       } else if (key === "parts") mergeParts(parts, value);
