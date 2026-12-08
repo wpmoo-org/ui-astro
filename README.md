@@ -3,7 +3,7 @@
 A shared foundation for Astro websites and themes, built on Moo UI.
 This repository contains the SDK, its development demo and verification tools.
 
-Install the SDK in an Astro application with `npm install @wpmoo/astro astro@7.3.8`.
+Install the SDK in an Astro application with `npm install @wpmoo/astro astro@7.4.7`.
 The repository workspace and demo stay private.
 
 ## Get Started

@@ -57,7 +57,7 @@ class PackedMatrix(unittest.TestCase):
                 self.assertEqual(profile["archive_sha256"], archive_hash)
                 self.assertEqual(len(profile["html"]), expected_count)
                 self.assertEqual(profile["authored_before"], profile["authored_after"])
-                self.assertEqual(profile["host_astro"], "7.3.8")
+                self.assertEqual(profile["host_astro"], "7.4.7")
                 self.assertEqual(profile["mdx_installed"], name == "mdx")
                 for path, digest in profile["html"].items():
                     self.assertEqual(hashlib.sha256((PROOF_ROOT / profile["directory"] / "dist" / path).read_bytes()).hexdigest(), digest)

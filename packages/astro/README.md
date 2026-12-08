@@ -9,7 +9,7 @@ taxonomies, multilingual URLs, metadata and a built-in 404 page.
 Install the SDK with its supported Astro peer in your application.
 
 ```bash
-npm install @wpmoo/astro astro@7.3.8
+npm install @wpmoo/astro astro@7.4.7
 ```
 
 ## Get started
@@ -99,5 +99,5 @@ the guide's "Sitemap and robots.txt".
 Dependency and icon licenses:
 [@wpmoo/ui](https://github.com/wpmoo-org/ui/blob/v2.3.0/LICENSE),
 [Bootstrap](https://github.com/twbs/bootstrap/blob/v5.3.8/LICENSE),
-[Astro](https://github.com/withastro/astro/blob/astro%407.3.8/LICENSE) and
+[Astro](https://github.com/withastro/astro/blob/astro%407.4.7/LICENSE) and
 [Lucide / Feather](https://github.com/lucide-icons/lucide/blob/main/LICENSE).

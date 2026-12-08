@@ -45,7 +45,7 @@ test("minimal_starter_rejects_copied_host_routes_and_rendering", async () => {
       /copied host rendering/,
     );
 });
-async function fixture(t, name = "source", version = "0.1.1") {
+async function fixture(t, name = "source", version = "0.2.0") {
   const root = await realpath(
     await mkdtemp(join(tmpdir(), "astro-starter-test-")),
   );
@@ -59,7 +59,7 @@ async function fixture(t, name = "source", version = "0.1.1") {
         name: "astro-moo-starter",
         private: true,
         type: "module",
-        dependencies: { "@wpmoo/astro": "0.1.1", astro: "7.3.8" },
+        dependencies: { "@wpmoo/astro": "0.2.0", astro: "7.4.7" },
       },
       null,
       2,
@@ -85,7 +85,7 @@ async function fixture(t, name = "source", version = "0.1.1") {
     }),
   );
   await writeFile(join(packageRoot, "src", "[...slug].astro"), "<slot />\n");
-  const sdkArchive = join(root, "wpmoo-astro-0.1.1.tgz");
+  const sdkArchive = join(root, "wpmoo-astro-0.2.0.tgz");
   const tar = spawnSync(
     "tar",
     [
@@ -130,8 +130,8 @@ test("portable_source_stays_unchanged", async (t) => {
     await readFile(join(result.sitePath, "package.json"), "utf8"),
   );
   assert.deepEqual(prepared.dependencies, {
-    "@wpmoo/astro": "file:../wpmoo-astro-0.1.1.tgz",
-    astro: "7.3.8",
+    "@wpmoo/astro": "file:../wpmoo-astro-0.2.0.tgz",
+    astro: "7.4.7",
   });
   assert.equal(result.sdk.files["src/[...slug].astro"], hash("<slot />\n"));
   assert.equal(
@@ -206,7 +206,7 @@ test("preparation_rejects_authored_symlinks_before_writing", async (t) => {
 });
 
 test("preparation_rejects_an_unselected_sdk_version", async (t) => {
-  const input = await fixture(t, "source", "0.2.0");
+  const input = await fixture(t, "source", "0.3.0");
   await assert.rejects(prepare(input), /SDK version/);
   await assert.rejects(readFile(join(input.outputPath, "site/package.json")), {
     code: "ENOENT",
@@ -234,8 +234,8 @@ test("preparation_reuses_locked_transitives_without_changing_source", async (t) 
     .update(await readFile(input.sdkArchive))
     .digest("base64")}`;
   const host = {
-    version: "7.3.8",
-    resolved: "https://registry.npmjs.org/astro/-/astro-7.3.8.tgz",
+    version: "7.4.7",
+    resolved: "https://registry.npmjs.org/astro/-/astro-7.4.7.tgz",
     integrity: "retained-host-integrity",
   };
   const seed = {
@@ -245,10 +245,10 @@ test("preparation_reuses_locked_transitives_without_changing_source", async (t) 
     packages: {
       "": {
         name: "old-site",
-        dependencies: { "@wpmoo/astro": "0.1.1", astro: "7.3.8" },
+        dependencies: { "@wpmoo/astro": "0.2.0", astro: "7.4.7" },
       },
       "node_modules/@wpmoo/astro": {
-        version: "0.1.1",
+        version: "0.2.0",
         integrity,
         resolved: "file:../old.tgz",
       },
@@ -267,7 +267,7 @@ test("preparation_reuses_locked_transitives_without_changing_source", async (t) 
   );
   assert.equal(
     locked.packages["node_modules/@wpmoo/astro"].resolved,
-    "file:../wpmoo-astro-0.1.1.tgz",
+    "file:../wpmoo-astro-0.2.0.tgz",
   );
   assert.equal(locked.packages[""].name, "astro-moo-starter");
   assert.equal(
@@ -289,15 +289,15 @@ test("direct_starter_rejects_extra_artifacts_or_links", async () => {
     ...lock.packages[""],
     dependencies: {
       ...lock.packages[""].dependencies,
-      "@wpmoo/astro": "file:../wpmoo-astro-0.1.1.tgz",
+      "@wpmoo/astro": "file:../wpmoo-astro-0.2.0.tgz",
     },
   };
   lock.packages[""].dependencies = { ...manifest.dependencies };
   const sdk = {
-    filename: "wpmoo-astro-0.1.1.tgz",
-    manifest: { version: "0.1.1" },
+    filename: "wpmoo-astro-0.2.0.tgz",
+    manifest: { version: "0.2.0" },
     integrity:
-      "sha512-2nHRkZBuEXT58jpIRE2Dus90z0a7v3dcoJOeIEi0TrA14/oiMTCOjBioM2jtSnmOe4zXmzNDWiUfDPEyLa6HXQ==",
+      "sha512-b9jcJMkUIXUfbBYskgctZYmpoLU8pfKptYksmbOjfiS2bK38DfGagRzCgv3cJ3LQTR/DXzuZyiLJc1hdKuoImA==",
   };
   const artifacts = { "@wpmoo/astro": sdk };
   validateStarterLock(manifest, lock, artifacts);

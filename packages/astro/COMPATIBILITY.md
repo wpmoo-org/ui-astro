@@ -1,6 +1,6 @@
 # Compatibility and local certification
 
-`@wpmoo/astro` 0.1.1 is licensed under MIT. Its public integration,
+`@wpmoo/astro` 0.2.0 is licensed under MIT. Its public integration,
 component, content and theme contracts use exact dependency pins; dated proof
 records identify which archive/version pairs were validated. A broader Astro
 peer range requires new certification and migration evidence before it is
@@ -10,14 +10,14 @@ advertised.
 
 | Dependency or contract   | Version     | Ownership                                                                     |
 | ------------------------ | ----------- | ----------------------------------------------------------------------------- |
-| Astro                    | 7.3.8       | One exact host peer; also the local development dependency                    |
+| Astro                    | 7.4.7       | One exact host peer; also the local development dependency                    |
 | Moo UI                   | 2.3.0       | Published registry archive; exact integrity and exported target hashes       |
 | Bootstrap                | 5.3.8       | Exact runtime dependency                                                      |
 | Plugin API               | 1           | Built-in and separately packaged descriptors                                  |
-| Node                     | >=22.12.0   | Declared minimum; historical 22.12.0 proof, current validation on 22.23.2     |
+| Node                     | >=22.23.4   | Declared minimum, as Astro 7.4.7 requires; current validation on 22.23.5      |
 | Astro checker            | 0.9.10      | Consumer verification tooling                                                 |
 | TypeScript               | 6.0.3       | Consumer verification tooling                                                 |
-| Official MDX integration | 8.0.3       | Explicit optional host integration, tested with Astro 7.3.8                   |
+| Official MDX integration | 8.0.3       | Explicit optional host integration, tested with Astro 7.4.7                   |
 
 MD-only consumers do not install MDX. All certification profiles are independent
 of React, CMS, authentication and database dependencies. An editor adapter and
@@ -29,6 +29,17 @@ uses the classic compiler API. Current validation covers the SDK/demo and
 independent packed MD/MDX consumers on Node 22.23.2. Earlier sealed matrices
 retain their original host versions and do not certify this update. The
 separate Starter checkout requires its own intake before using this SDK.
+
+The 2026-12-07 host update for SDK 0.2.0 selects Astro 7.4.7 (maintainer
+decision: update). It closes Astro's own advisories for 7.4.4 and earlier and
+for 7.4.6 and earlier; its transitive vite, zod, undici and fast-uri also move
+to patched releases. Astro 7.4.2 raised its Node floor to 22.23.4, so the SDK
+declares the same floor and CI and the certification image move to 22.23.5.
+MDX 8.0.3 (peer `^7.2.10`), checker 0.9.10 and TypeScript 6.0.3 are kept. The
+7.4 minor releases add optional build, font, image-service and prerender
+features that the SDK does not adopt. Of the 7.4 fixes, ClientRouter now uses
+the browser's native scroll restoration on reload and restores back/forward
+scroll instantly; the update needs a browser check of view transitions.
 
 The static profile uses native Astro collections, prerendered routes and local
 declared sources. Active multilingual routing is an explicit native Astro
@@ -396,7 +407,7 @@ RC10 replaces the synchronous aggregate `Chart` export with
 `await MooUI.loadChart()` or `await loadChart()`. The dedicated Core Chart
 subpath remains available; repeat loads share its constructor. `initSheets()`
 is explicit and returns a host-owned disposer. Bootstrap remains `5.3.8`.
-The current Astro host is `7.3.8`. A version change alone does not
+The current Astro host is `7.4.7`. A version change alone does not
 certify compatibility or authorize publication.
 
 For later package, theme or plugin upgrades, the maintainer owns the intake:

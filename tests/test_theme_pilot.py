@@ -411,7 +411,7 @@ class PilotTests(unittest.TestCase):
 
     def test_sealed_runtime_and_retained_runner(self):
         proof = self.proof
-        require(proof["schema_version"] == 1 and proof["runtime"]["node"] in ("v22.12.0", "v22.23.2", "v26.8.1"), "runtime evidence differs")
+        require(proof["schema_version"] == 1 and proof["runtime"]["node"] in ("v22.12.0", "v22.23.2", "v22.23.5", "v26.8.1"), "runtime evidence differs")
         for name, digest in self.request["scripts_sha256"].items():
             require(sha(owned(ROOT, name)) == digest, "retained runner differs")
         for phase in ("before", "after"):
