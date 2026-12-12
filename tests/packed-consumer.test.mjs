@@ -172,7 +172,7 @@ test("the MD-only consumer lock certifies one host peer and no MDX integration",
     /one certified host Astro peer/,
   );
   const mdx = structuredClone(fixtureLock);
-  mdx.packages["node_modules/@astrojs/mdx"] = { version: "8.0.3" };
+  mdx.packages["node_modules/@astrojs/mdx"] = { version: "8.2.0" };
   assert.throws(
     () =>
       validateConsumerLock({
@@ -191,9 +191,9 @@ test("incompatible peer evidence must be npm ERESOLVE for the exact certified As
       {
         status: 1,
         stderr:
-          'npm error ERESOLVE\nnpm error peer astro@"7.4.7" from @wpmoo/astro',
+          'npm error ERESOLVE\nnpm error peer astro@"7.5.1" from @wpmoo/astro',
       },
-      "7.4.7",
+      "7.5.1",
     ),
   );
   for (const result of [
@@ -203,7 +203,7 @@ test("incompatible peer evidence must be npm ERESOLVE for the exact certified As
     { status: 1, stderr: 'npm error ERESOLVE peer astro@"7.3.4"' },
   ]) {
     assert.throws(
-      () => assertPeerConflict(result, "7.4.7"),
+      () => assertPeerConflict(result, "7.5.1"),
       /incompatible host must fail/,
     );
   }

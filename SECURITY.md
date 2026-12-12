@@ -4,7 +4,7 @@
 
 Moo UI Astro provides the SDK in `packages/astro`, its development demo in
 `apps/demo`, and repository verification tooling. The SDK is currently an
-unpublished `0.2.0` candidate. Fixes are prepared against the current `dev`
+unpublished `0.3.0` candidate. Fixes are prepared against the current `dev`
 branch; no published stable support line is claimed here.
 
 The underlying Moo UI Core package has its own
