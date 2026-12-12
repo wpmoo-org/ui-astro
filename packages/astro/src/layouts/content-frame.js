@@ -142,7 +142,14 @@ export function splitAsideChildren(html, count) {
       continue;
     }
     if (stack.length === 0) start = index;
-    if (voidTags.has(name) || html[end - 1] === "/") {
+    const selfClosing = html[end - 1] === "/";
+    if (voidTags.has(name) || selfClosing) {
+      // HTML ignores "/>" on a non-void element and keeps it open; only
+      // SVG and MathML content closes that way. Splitting there would move
+      // the pinned group into the open element, so render unchanged.
+      const foreign =
+        name === "svg" || name === "math" || stack.some((open) => open === "svg" || open === "math");
+      if (selfClosing && !voidTags.has(name) && !foreign) return null;
       if (stack.length === 0) children.push({ start, name });
       index = next;
       continue;
