@@ -1,7 +1,7 @@
 ---
 import Button from "../components/Button.astro";
 import type { ContentAside } from "../config/index.js";
-import type { contentFrameClasses } from "./content-frame.js";
+import { splitAsideChildren, type contentFrameClasses } from "./content-frame.js";
 
 interface Props {
   options: ContentAside;
@@ -13,9 +13,17 @@ interface Props {
 }
 
 const { options, classes, id, label, html, mobileBody = true } = Astro.props;
+const stack = ["d-flex", "flex-column", `gap-${options.gap}`];
+// stickyLast: the last N children move into one group that is pinned from the
+// aside breakpoint (styles below); the order of the children is unchanged.
+const split = options.stickyLast > 0 ? splitAsideChildren(html, options.stickyLast) : null;
 ---
 
-<aside class:list={[classes.aside, !mobileBody && options.mobile === "stack-after" ? ["d-none", classes.visible] : []]} aria-label={label}>
+<aside
+  class:list={[classes.aside, !mobileBody && options.mobile === "stack-after" ? ["d-none", classes.visible] : []]}
+  aria-label={label}
+  data-aside-pin={split ? options.breakpoint : undefined}
+>
   {
     options.mobile === "collapse-before" ? (
       <Button
@@ -38,8 +46,74 @@ const { options, classes, id, label, html, mobileBody = true } = Astro.props;
       !options.sticky && "pt-lg-0",
     ]}
   >
-    <div class:list={["d-flex", "flex-column", `gap-${options.gap}`]}>
-      <Fragment set:html={html} />
+    <div class:list={stack}>
+      {
+        split ? (
+          <>
+            <Fragment set:html={split.before} />
+            <div class:list={stack} data-aside-pinned>
+              <Fragment set:html={split.pinned} />
+            </div>
+          </>
+        ) : (
+          <Fragment set:html={html} />
+        )
+      }
     </div>
   </div>
 </aside>
+
+<style>
+  /* Pinning applies only on viewports at least 48rem tall: a CSS media query
+     needs no script, causes no layout shift and works the same after a
+     ClientRouter navigation. A group taller than the viewport still reaches
+     its end when the row ends. --moo-content-aside-pin-top sets the distance
+     from the top, for example below a pinned header. */
+  @media (min-width: 768px) and (min-height: 48rem) {
+    aside[data-aside-pin="md"] > div,
+    aside[data-aside-pin="md"] > div > div {
+      height: 100%;
+    }
+
+    aside[data-aside-pin="md"] [data-aside-pinned] {
+      position: sticky;
+      top: var(--moo-content-aside-pin-top, 1.5rem);
+    }
+  }
+
+  @media (min-width: 992px) and (min-height: 48rem) {
+    aside[data-aside-pin="lg"] > div,
+    aside[data-aside-pin="lg"] > div > div {
+      height: 100%;
+    }
+
+    aside[data-aside-pin="lg"] [data-aside-pinned] {
+      position: sticky;
+      top: var(--moo-content-aside-pin-top, 1.5rem);
+    }
+  }
+
+  @media (min-width: 1200px) and (min-height: 48rem) {
+    aside[data-aside-pin="xl"] > div,
+    aside[data-aside-pin="xl"] > div > div {
+      height: 100%;
+    }
+
+    aside[data-aside-pin="xl"] [data-aside-pinned] {
+      position: sticky;
+      top: var(--moo-content-aside-pin-top, 1.5rem);
+    }
+  }
+
+  @media (min-width: 1400px) and (min-height: 48rem) {
+    aside[data-aside-pin="xxl"] > div,
+    aside[data-aside-pin="xxl"] > div > div {
+      height: 100%;
+    }
+
+    aside[data-aside-pin="xxl"] [data-aside-pinned] {
+      position: sticky;
+      top: var(--moo-content-aside-pin-top, 1.5rem);
+    }
+  }
+</style>

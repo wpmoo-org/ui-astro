@@ -18,8 +18,8 @@ import xml.etree.ElementTree as ET
 
 SDK_ROOT = Path(__file__).resolve().parents[1] / "packages" / "astro"
 LEGACY_SDK_SHA = "26777197360fa216c99606864bbde1242da10097063978e069c4e9edc26a2276"
-PINS = {"astro": "7.4.7", "bootstrap": "5.3.8",
-        "@astrojs/mdx": "8.0.3", "@astrojs/check": "0.9.10", "typescript": "6.0.3"}
+PINS = {"astro": "7.5.1", "bootstrap": "5.3.8",
+        "@astrojs/mdx": "8.2.0", "@astrojs/check": "0.9.10", "typescript": "6.0.3"}
 ARCHIVE_ITEMS = {
     "archive": ("announcement", "update"),
     "category": ("enhanced", "guide", "update"),

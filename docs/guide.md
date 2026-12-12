@@ -606,12 +606,29 @@ the default term links. Two resolved replacements for one page are an error.
 ### Content aside and table of contents
 
 `aside` accepts physical `side: "left" | "right"`, `columns: 2..6`,
-`breakpoint: "md" | "lg" | "xl" | "xxl"` (default `"xl"`), optional `sticky`, `gap: 0..5` (default `5`),
+`breakpoint: "md" | "lg" | "xl" | "xxl"` (default `"xl"`), optional `sticky` or `stickyLast`, `gap: 0..5` (default `5`),
 and `mobile`:
 
 - `collapse-before`: one accessible disclosure before content.
 - `stack-after` (default): the same aside body follows content below the breakpoint.
 - `hidden`: the aside is visible only from the selected breakpoint.
+
+`sticky: true` pins the whole aside. `stickyLast: N` (default `0`) instead pins
+only the last `N` rendered children of the aside as one group while the main
+column scrolls; the children above it scroll away as usual. The two options
+cannot be combined. From the aside breakpoint, on viewports at least `48rem`
+tall, the aside stretches to the row height and the group sticks
+`var(--moo-content-aside-pin-top, 1.5rem)` below the top of the scroll area;
+set that property to clear a pinned header. Below the breakpoint, or on shorter
+viewports, nothing is pinned, and the order and the `mobile` mode are
+unchanged. Scripts, styles and other box-less children are not counted. If
+the rendered aside HTML cannot be split safely (unbalanced tags), it renders
+unchanged without pinning. The pinned group is a `div` with the aside's own
+`gap`, so wrapping the boxes yourself is not needed.
+
+```js
+aside: { side: "right", columns: 4, breakpoint: "lg", stickyLast: 2 },
+```
 
 An empty rendered aside reserves no column. `aside: null` disables the frame's
 aside for that page. RTL keeps the requested physical desktop side. TOC uses
@@ -684,24 +701,24 @@ not clone the page body or the aside for mobile and desktop.
 
 ## Install and compose a page
 
-Use Node.js `22.23.4` or newer and the certified Astro `7.4.7`.
+Use Node.js `22.23.4` or newer and the certified Astro `7.5.1`.
 
 Install the SDK and its supported peer in an Astro application.
 
 ```bash
-npm install @wpmoo/astro astro@7.4.7
+npm install @wpmoo/astro astro@7.5.1
 ```
 
 To test a specific build before release, install its exact archive.
 
 ```bash
-npm install /absolute/path/wpmoo-astro-0.2.0.tgz astro@7.4.7
+npm install /absolute/path/wpmoo-astro-0.3.0.tgz astro@7.5.1
 ```
 
 Use a separate application and its own committed lockfile. No demo content,
 host content config, host pages or CMS is installed with the package.
 
-The package pins `@wpmoo/ui` to `2.3.0` and Bootstrap to `5.3.8`. Chart.js is an optional peer: hosts that render `Chart` install `chart.js` (`>=4.6.1 <5`) themselves, and other hosts never load it. The application supplies the certified `astro@7.4.7` peer; the adapter's development checks use that same version. MDX is an explicit host opt-in and is absent from the MD-only consumer. Layout imports the canonical Moo CSS and places the published state script at the document owner and Sidebar wrapper before their visible branches render. Astro owns routes, page content, and host state.
+The package pins `@wpmoo/ui` to `2.3.0` and Bootstrap to `5.3.8`. Chart.js is an optional peer: hosts that render `Chart` install `chart.js` (`>=4.6.1 <5`) themselves, and other hosts never load it. The application supplies the certified `astro@7.5.1` peer; the adapter's development checks use that same version. MDX is an explicit host opt-in and is absent from the MD-only consumer. Layout imports the canonical Moo CSS and places the published state script at the document owner and Sidebar wrapper before their visible branches render. Astro owns routes, page content, and host state.
 
 Core's auto-hiding `OverlayScrollbar` is enabled by default. Set
 `defaults: { overlayScrollbar: false }` in `defineSite` to disable that control.
@@ -721,7 +738,7 @@ control but does not restore the document-native indicator. Scrolling still
 works. Restoring the previous native-indicator opt-out requires a shared Core
 contract decision; no Astro-only workaround is included in this candidate.
 
-Local checks use the approved exact development pins `@astrojs/check@0.9.10` and `typescript@6.0.3`. Run `npm run check` for the real Astro checker and `npm run build` for compilation. Each independent consumer has its own strict TypeScript configuration and checks its public imports before building. The local `@astrojs/mdx@8.0.3` development pin prepares the separate MDX certification; it is not installed by consumers of this package.
+Local checks use the approved exact development pins `@astrojs/check@0.9.10` and `typescript@6.0.3`. Run `npm run check` for the real Astro checker and `npm run build` for compilation. Each independent consumer has its own strict TypeScript configuration and checks its public imports before building. The local `@astrojs/mdx@8.2.0` development pin prepares the separate MDX certification; it is not installed by consumers of this package.
 
 ```astro
 ---
@@ -981,7 +998,7 @@ the certified optional integration and declares the format on every selected
 Markdown source that may contain MDX:
 
 ```bash
-npm install @astrojs/mdx@8.0.3
+npm install @astrojs/mdx@8.2.0
 ```
 
 ```js
@@ -2109,14 +2126,14 @@ prepare an external copy with the exact SDK archive.
 ```bash
 node scripts/prepare_astro_starter.mjs \
   --starter /absolute/astro-moo-starter \
-  --sdk /absolute/wpmoo-astro-0.2.0.tgz \
+  --sdk /absolute/wpmoo-astro-0.3.0.tgz \
   --lock /absolute/ui-astro/tests/fixtures/astro-starter/package-lock.json \
   --output /absolute/empty-preview
 ```
 
 Preparation keeps the portable manifest unchanged and binds the archive only
 in `<output>/site`. The copied archive uses the standard name
-`wpmoo-astro-0.2.0.tgz`, preserving its bytes even when the selected input path
+`wpmoo-astro-0.3.0.tgz`, preserving its bytes even when the selected input path
 or basename contains spaces. Its optional external lock seed preserves verified transitive
 versions when an offline cache contains tarballs without package metadata.
 From the prepared site, install using `npm ci --offline --strict-peer-deps
@@ -2143,7 +2160,7 @@ From the SDK repository, certify an independent starter copy with:
 ```bash
 npm run verify:starter -- \
   --starter /absolute/astro-moo-starter \
-  --sdk /absolute/wpmoo-astro-0.2.0.tgz \
+  --sdk /absolute/wpmoo-astro-0.3.0.tgz \
   --cache /absolute/primed-cache \
   --output /absolute/empty-proof \
   --image "sha256:<existing-image-id>"

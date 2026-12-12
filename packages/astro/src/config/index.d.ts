@@ -243,6 +243,12 @@ export interface ContentAsideInput {
   columns?: 2 | 3 | 4 | 5 | 6;
   breakpoint?: "md" | "lg" | "xl" | "xxl";
   sticky?: boolean;
+  /**
+   * Keeps the last N rendered children of the aside pinned while the main
+   * column scrolls, from the aside breakpoint on viewports at least 48rem
+   * tall. 0 (default) pins nothing. Cannot be combined with `sticky`.
+   */
+  stickyLast?: number;
   mobile?: "collapse-before" | "stack-after" | "hidden";
   gap?: 0 | 1 | 2 | 3 | 4 | 5;
 }

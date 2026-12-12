@@ -97,7 +97,7 @@ jobs:
       ASTRO_TELEMETRY_DISABLED: '1'
       PROOF_ROOT: /tmp/wpmoo-astro-proof
       STARTER_ROOT: /tmp/wpmoo-astro-starter
-      STARTER_COMMIT: beab7d6c6452904929db31ace043f777ff47a174
+      STARTER_COMMIT: ecfa195033129e9ec8da854f6950a82dc01deeb7
       NODE_IMAGE: node@sha256:d20a7b8b4184bf74fe77499b5460a3d69e582bc733d50287e40c3fe791764851
       VERSION: ${{ needs.resolve.outputs.version }}
     outputs:

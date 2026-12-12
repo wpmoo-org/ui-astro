@@ -10,7 +10,7 @@ import tempfile
 import unittest
 
 CONSUMERS = ['default', 'theme', 'ui-only', 'page-only', 'post-only', 'mdx', 'external-plugin', 'taxonomy', 'external-taxonomy', 'content-editing', 'not-found', 'not-found-host']
-# Public files in the SDK 0.2.0 archive, as packages/astro/contracts lists them.
+# Public files in the SDK 0.3.0 archive, as packages/astro/contracts lists them.
 SDK_FILE_COUNT = 227
 STARTER = ['en-category', 'de-category', 'en-short', 'de-short', 'en-root', 'de-root']
 
@@ -26,7 +26,7 @@ def validate_bridge_matrix(report, evidence):
     result = evidence['result']
     assert list(result['profiles']) == expected
     artifact = request['artifacts']['@wpmoo/astro']
-    assert artifact['manifest']['version'] == '0.2.0'
+    assert artifact['manifest']['version'] == '0.3.0'
     assert len(artifact['files']) == SDK_FILE_COUNT
     assert all(re.fullmatch('[0-9a-f]{64}', digest) for digest in artifact['files'].values())
     for name in expected:
@@ -74,7 +74,7 @@ def read_and_validate(root):
 
 class BridgeReaderTests(unittest.TestCase):
     def fixture(self):
-        sdk = dict(manifest={'version':'0.2.0'},sha256='a'*64, files={str(i):'b'*64 for i in range(SDK_FILE_COUNT)})
+        sdk = dict(manifest={'version':'0.3.0'},sha256='a'*64, files={str(i):'b'*64 for i in range(SDK_FILE_COUNT)})
         profiles = {name:dict(authored_before={'src/a':'x'},authored_after={'src/a':'x'},steps={step:{'exit_code':0} for step in ('install','check','build')},archive_sha256='a'*64,dist={'index.html':'c'*64}) for name in CONSUMERS}
         report = dict(suite='consumers',native_exit=0,profiles=[{'id':name,'passed':True} for name in CONSUMERS],assertions={'complete':True})
         evidence = {'request':{'artifacts':{'@wpmoo/astro':sdk}},'result':{'profiles':profiles,'incompatible_peer':{'code':'ERESOLVE','exit_code':1}}}
@@ -99,7 +99,7 @@ class BridgeReaderTests(unittest.TestCase):
 
     def test_file_count_matches_the_public_surface_contract(self):
         contract = json.loads((Path(__file__).resolve().parents[1] / 'packages/astro/contracts/astro-public-surface.json').read_text())
-        self.assertEqual(contract['version'], '0.2.0')
+        self.assertEqual(contract['version'], '0.3.0')
         self.assertEqual(len(contract['files']), SDK_FILE_COUNT)
 
 
