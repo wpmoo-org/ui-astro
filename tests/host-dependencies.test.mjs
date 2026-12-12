@@ -19,30 +19,30 @@ const consumer = await read(CONSUMER_ROOT, "package.json");
 const consumerLock = await read(CONSUMER_ROOT, "package-lock.json");
 
 test("the host supplies the exact certified Astro peer and development uses that version", () => {
-  assert.equal(manifest.peerDependencies?.astro, "7.4.7");
+  assert.equal(manifest.peerDependencies?.astro, "7.5.1");
   assert.deepEqual(manifest.devDependencies, {});
   assert.equal(manifest.dependencies.astro, undefined);
   assert.equal(
     lock.packages["packages/astro"].peerDependencies?.astro,
-    "7.4.7",
+    "7.5.1",
   );
-  assert.equal(root.devDependencies.astro, "7.4.7");
-  assert.equal(demo.dependencies.astro, "7.4.7");
-  assert.equal(lock.packages["node_modules/astro"].version, "7.4.7");
+  assert.equal(root.devDependencies.astro, "7.5.1");
+  assert.equal(demo.dependencies.astro, "7.5.1");
+  assert.equal(lock.packages["node_modules/astro"].version, "7.5.1");
 });
 
 test("shared checker tools and host MDX never become SDK dependencies", () => {
   assert.deepEqual(root.devDependencies, {
     "@astrojs/check": "0.9.10",
-    astro: "7.4.7",
+    astro: "7.5.1",
     typescript: "6.0.3",
   });
-  assert.deepEqual(demo.devDependencies, { "@astrojs/mdx": "8.0.3" });
+  assert.deepEqual(demo.devDependencies, { "@astrojs/mdx": "8.2.0" });
   // Chart.js is opt-in: the demo renders Charts, so it installs the peer
   // itself; the SDK only declares the optional Core peer range.
   assert.deepEqual(demo.dependencies, {
-    "@wpmoo/astro": "0.2.0",
-    astro: "7.4.7",
+    "@wpmoo/astro": "0.3.0",
+    astro: "7.5.1",
     "chart.js": "4.6.1",
   });
   assert.equal(manifest.dependencies["chart.js"], undefined);
@@ -68,12 +68,12 @@ test("shared checker tools and host MDX never become SDK dependencies", () => {
 });
 
 test("the independent consumer shares the exact SDK host and checker pins", () => {
-  assert.equal(consumer.dependencies.astro, "7.4.7");
+  assert.equal(consumer.dependencies.astro, "7.5.1");
   assert.deepEqual(consumer.devDependencies, {
     "@astrojs/check": "0.9.10",
     typescript: "6.0.3",
   });
-  assert.equal(consumerLock.packages["node_modules/astro"].version, "7.4.7");
+  assert.equal(consumerLock.packages["node_modules/astro"].version, "7.5.1");
   assert.deepEqual(
     consumerLock.packages["node_modules/@wpmoo/astro"].peerDependencies,
     manifest.peerDependencies,

@@ -88,7 +88,7 @@ class ExternalPluginConsumer(unittest.TestCase):
                 target.write_bytes(archive.extractfile(member).read())
         manifest = json.loads((root / "package/package.json").read_text())
         self.assertEqual(set(manifest["exports"]), EXPORTS)
-        self.assertEqual(manifest["peerDependencies"], {"@wpmoo/astro": "0.2.0", "astro": "7.4.7"})
+        self.assertEqual(manifest["peerDependencies"], {"@wpmoo/astro": "0.3.0", "astro": "7.5.1"})
         self.assertTrue(manifest["private"])
         return root / "package"
 
