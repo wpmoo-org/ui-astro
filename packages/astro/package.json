@@ -47,6 +47,7 @@
     "src/blocks/quiz/Quiz.astro",
     "src/blocks/quiz/quiz-labels.js",
     "src/blocks/quiz/quiz-render.js",
+    "src/blocks/quiz/quiz.d.ts",
     "src/blocks/quiz/quiz.js",
     "src/blocks/site-header/SiteHeader.astro",
     "src/blocks/site-header/SiteHeaderBrand.astro",
