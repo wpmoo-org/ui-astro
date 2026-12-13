@@ -1,0 +1,35 @@
+---
+title: "Quiz in MDX"
+description: "The quiz fence and the Quiz component in one MDX page."
+status: publish
+locale: en
+navOrder: 6
+---
+
+import Quiz from "@wpmoo/astro/blocks/Quiz.astro";
+
+The same fence works in MDX; braces such as `{x}` stay text.
+
+```quiz title="Fence in MDX"
+## Which characters stay literal: `{x}`, *stars* and <b>?
+
+- [x] All of them, as written
+- [ ] None of them
+```
+
+The Quiz component takes the same quiz as data:
+
+<Quiz
+  id="component-quiz"
+  title="Component quiz"
+  questions={[
+    {
+      prompt: "Which element groups a question's choices?",
+      choices: [
+        { label: "fieldset", correct: true, explanation: "With the question as its legend." },
+        { label: "table" },
+      ],
+      explanation: "A fieldset gives the choices one accessible group name.",
+    },
+  ]}
+/>

@@ -251,6 +251,8 @@ export function assertConsumerOutput(html) {
     ["<strong>Approved</strong>", "trusted caller markup opt-in"],
     ["&lt;img src=x onerror=alert(1)&gt;", "untrusted text must be escaped"],
     ['id="consumer-checkbox"', "published Checkbox label-wrapper input"],
+    ['id="consumer-quiz" aria-label="Quiz" data-moo-quiz=""', "published Quiz block"],
+    ["Which &#60;b&#62;class&#60;/b&#62;?", "Quiz prompt must be escaped"],
     ['aria-label="Remove Pages"', "published Combobox selected chip removal"],
     [
       'aria-label="Remove Posts"',

@@ -20,6 +20,8 @@ import ConsentPlaceholder from "@wpmoo/astro/blocks/ConsentPlaceholder.astro";
 import ConsentPolicy from "@wpmoo/astro/blocks/ConsentPolicy.astro";
 import ConsentSettingsLink from "@wpmoo/astro/blocks/ConsentSettingsLink.astro";
 import { revisionOf } from "@wpmoo/astro/blocks/consent-config.js";
+import Quiz from "@wpmoo/astro/blocks/Quiz.astro";
+import { startQuizzes } from "@wpmoo/astro/blocks/quiz.js";
 import VideoDialog from "@wpmoo/astro/blocks/VideoDialog.astro";
 import VideoPlay from "@wpmoo/astro/blocks/VideoPlay.astro";
 import Accordion from "@wpmoo/astro/components/Accordion.astro";
@@ -270,6 +272,8 @@ void [
   ConsentPolicy,
   ConsentSettingsLink,
   revisionOf,
+  Quiz,
+  startQuizzes,
   VideoDialog,
   VideoPlay,
   getPagePaths,
@@ -329,6 +333,18 @@ void [
       variant="info"
     />
     <Input id="consumer-input" label="Theme name" name="theme" value="Moo" />
+    <Quiz
+      id="consumer-quiz"
+      questions={[
+        {
+          prompt: "Which <b>class</b>?",
+          choices: [
+            { label: "btn-primary", correct: true },
+            { label: "button-primary" },
+          ],
+        },
+      ]}
+    />
     <Checkbox
       id="consumer-checkbox"
       labelWrapper

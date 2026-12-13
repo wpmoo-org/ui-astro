@@ -64,6 +64,8 @@ export interface MooInput extends PlacementInputOptions {
   /** Owner and copy of the HTML sitemap page (`site.seo.htmlSitemap`) and sitemap.xsl copy. */
   sitemap?: SitemapInput;
   termLinks?: readonly TermLink[];
+  /** Turn Markdown `quiz` fences into Quiz blocks (Sätteri processor only). */
+  quiz?: boolean;
 }
 
 export default function moo(input?: MooInput): AstroIntegration;

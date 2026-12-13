@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { normalizePlacements } from "../placements/options.js";
 import { addTermLinks, normalizeTermLinks } from "../markdown/term-links.js";
+import { addQuiz } from "../markdown/quiz.js";
 import {
   placementVitePlugin,
   validatePlacementRegistry,
@@ -136,11 +137,14 @@ export default function moo(input = {}) {
         "blocks",
         "placements",
         "termLinks",
+        "quiz",
       ].includes(key)
     )
       throw new TypeError(`moo.${key} is unsupported`);
   }
   const site = defineSite(input.site);
+  if (input.quiz !== undefined && typeof input.quiz !== "boolean")
+    throw new TypeError("moo.quiz must be a boolean");
   // sitemap.xml and robots.txt, on unless site.seo turns them off.
   const seoOutputs = resolveSeoOutputs(site.seo);
   let seoBuild = null;
@@ -179,6 +183,7 @@ export default function moo(input = {}) {
         config,
         command,
         injectRoute,
+        injectScript,
         updateConfig,
         addMiddleware,
       }) => {
@@ -192,6 +197,15 @@ export default function moo(input = {}) {
         const termLinks = normalizeTermLinks(input.termLinks, config.root);
         if (termLinks.length)
           addTermLinks(config.markdown?.processor, termLinks, { site: config.site });
+        // Markdown `quiz` fences become Quiz blocks; their runtime loads only
+        // on pages that hold one.
+        if (input.quiz) {
+          addQuiz(config.markdown?.processor, { lang: site.defaults.lang });
+          injectScript(
+            "page",
+            'const q = () => { if (document.querySelector("[data-moo-quiz]")) import("@wpmoo/astro/blocks/quiz.js").then((m) => m.startQuizzes()); }; q(); document.addEventListener("astro:page-load", q);',
+          );
+        }
         const i18n = resolveI18n(config.i18n, site);
         errorClaims = notFoundRouteClaims({ site, i18n, notFound });
         sitemapNonce = randomBytes(12).toString("hex");
