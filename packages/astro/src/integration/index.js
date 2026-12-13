@@ -200,7 +200,7 @@ export default function moo(input = {}) {
         // Markdown `quiz` fences become Quiz blocks; their runtime loads only
         // on pages that hold one.
         if (input.quiz) {
-          addQuiz(config.markdown?.processor, { lang: site.defaults.lang });
+          addQuiz(config.markdown?.processor, { lang: site.defaults.lang, base: config.base });
           injectScript(
             "page",
             'const q = () => { if (document.querySelector("[data-moo-quiz]")) import("@wpmoo/astro/blocks/quiz.js").then((m) => m.startQuizzes()); }; q(); document.addEventListener("astro:page-load", q);',

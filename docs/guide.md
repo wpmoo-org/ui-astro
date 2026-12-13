@@ -486,7 +486,8 @@ after the choices explain the question and appear in the correct or incorrect
 message. A choice may start with an image, shown in the Core choice card's
 square frame; a paragraph holding only an image under the heading shows a
 question photo, whole, in a 16:9 frame. Image paths are site paths
-(`/images/…`, served from `public/`) or http(s) addresses; an image's alt text
+(`/images/…`, served from `public/`; the SDK adds the site's `base`) or
+http(s) addresses; an image's alt text
 is read with its choice or question, so leave it empty for a decorative photo
 and do not let it give the answer away. All questions stay on one page; each
 has its own Check answer button, and the score appears once every question is
@@ -496,8 +497,8 @@ for practice, not for exams.
 The fence's `title="…"` sets a heading and `lang="…"` its interface language;
 otherwise the page frontmatter's `locale` or `lang`, then the site default,
 apply (English and German are built in). The option needs Astro's Sätteri
-Markdown processor, a peer dependency, and fails with a clear error under
-`unified()`; a malformed quiz fails the build and names the file. The block's
+Markdown processor and the `satteri` package, an optional peer loaded only
+when `quiz` is on, and fails with a clear error under `unified()`; a malformed quiz fails the build and names the file. The block's
 script loads only on pages that contain a quiz. Pages that compose in Astro
 can use `@wpmoo/astro/blocks/Quiz.astro` with `questions` props instead; both
 render the same markup.

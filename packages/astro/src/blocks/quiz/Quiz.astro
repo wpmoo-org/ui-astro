@@ -6,7 +6,7 @@
 // explanation, and the score appears once every question is checked.
 // Text is plain and escaped. Correct answers are in the page: this is a
 // self-check, not an exam.
-import { renderQuiz } from "./quiz-render.js";
+import { renderQuiz, withBase } from "./quiz-render.js";
 import { quizLabels } from "./quiz-labels.js";
 
 export interface QuizImage {
@@ -45,18 +45,21 @@ interface Props {
 }
 
 const { id, title = "", questions, lang, labels = {} } = Astro.props;
+// Site image paths are served under the host's base.
+const based = (image?: QuizImage) =>
+  image && { ...image, src: withBase(String(image.src ?? "").trim(), import.meta.env.BASE_URL) };
 const html = renderQuiz(
   {
     title,
     questions: questions.map((question) => ({
       prompt: question.prompt,
-      image: question.image,
+      image: based(question.image),
       explanation: question.explanation,
       choices: question.choices.map((choice) => ({
         content: choice.label,
         correct: choice.correct === true,
         explanation: choice.explanation,
-        image: choice.image,
+        image: based(choice.image),
       })),
     })),
   },

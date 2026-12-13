@@ -57,6 +57,12 @@ export function checkImage(image, place) {
   return { src, alt: String(image.alt ?? "").trim() };
 }
 
+/** A site path under the host's `base` (Astro's BASE_URL); URLs stay as they are. */
+export function withBase(src, base = "/") {
+  const root = String(base || "/").replace(/\/+$/, "");
+  return root && src.startsWith("/") ? `${root}${src}` : src;
+}
+
 /** An `<img>` element; `attributes` is trusted markup. */
 export function renderImage(image, attributes = "") {
   return `<img src="${escapeAttribute(image.src)}" alt="${escapeAttribute(image.alt ?? "")}"${attributes} loading="lazy" decoding="async" />`;
