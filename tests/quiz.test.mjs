@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFile } from "node:fs/promises";
 import { markdownToMdast } from "satteri";
 
 import {
@@ -14,6 +15,7 @@ import {
   escapeText,
   renderQuiz,
   validateQuiz,
+  withBase,
 } from "../packages/astro/src/blocks/quiz/quiz-render.js";
 import { quizLabels } from "../packages/astro/src/blocks/quiz/quiz-labels.js";
 import { isCorrect, scoreText } from "../packages/astro/src/blocks/quiz/quiz.js";
@@ -179,4 +181,29 @@ test("meta and fill-in checks stay linear on hostile input", () => {
   assert.ok(performance.now() - started < 2_000);
   assert.throws(() => parse("## Q\n- [x] a [[b]] c\n- [ ] B\n"), /fill-in/);
   assert.doesNotThrow(() => parse("## Q\n- [x] a [[b] c]]\n- [ ] B\n"));
+});
+
+test("site image paths follow the host base; URLs stay as they are", () => {
+  assert.equal(withBase("/img/a.webp", "/docs/"), "/docs/img/a.webp");
+  assert.equal(withBase("/img/a.webp", "/docs"), "/docs/img/a.webp");
+  assert.equal(withBase("/img/a.webp", "/"), "/img/a.webp");
+  assert.equal(withBase("https://cdn.test/a.webp", "/docs/"), "https://cdn.test/a.webp");
+  const quiz = parseQuiz(
+    markdownToMdast("## Q\n\n![](/img/q.webp)\n\n- [x] ![](/img/a.webp) A\n- [ ] B\n", {
+      features: { gfm: true },
+      position: false,
+    }),
+    { base: "/docs/" },
+  );
+  assert.equal(quiz.questions[0].choices[0].image.src, "/docs/img/a.webp");
+  assert.match(quiz.questions[0].body.html, /src="\/docs\/img\/q\.webp"/);
+});
+
+test("the integration does not load satteri unless a quiz is enabled", async () => {
+  const source = await readFile(
+    new URL("../packages/astro/src/markdown/quiz.js", import.meta.url),
+    "utf8",
+  );
+  assert.doesNotMatch(source, /^import[^;]*from "satteri"/mu);
+  assert.match(source, /requirePeer\("satteri"\)/u);
 });

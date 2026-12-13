@@ -20,19 +20,38 @@
 // default language. Anything else fails the build with the file and the
 // question, never silently.
 import { createHash } from "node:crypto";
+import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
-import { markdownToMdast } from "satteri";
 import {
   checkImage,
   escapeAttribute,
   escapeText,
   renderQuestionImage,
   renderQuiz,
+  withBase,
 } from "../blocks/quiz/quiz-render.js";
 import { quizLabels } from "../blocks/quiz/quiz-labels.js";
 
 export class QuizSyntaxError extends Error {
   name = "QuizSyntaxError";
+}
+
+// Sätteri is an optional peer: load it only when a quiz is enabled, so the
+// integration still imports where the host cannot resolve it.
+const requirePeer = createRequire(import.meta.url);
+let parser;
+
+function loadParser() {
+  if (!parser) {
+    try {
+      parser = requirePeer("satteri").markdownToMdast;
+    } catch (error) {
+      throw new TypeError("moo.quiz needs the satteri package installed beside astro", {
+        cause: error,
+      });
+    }
+  }
+  return parser;
 }
 
 const SAFE_URL = /^(?:https?:\/\/|mailto:|\/|\.{1,2}\/|#)/i;
@@ -115,37 +134,39 @@ function blocks(nodes, where) {
   return html ? { html: `<div class="vstack gap-2 mt-1">${html}</div>` } : undefined;
 }
 
-function image(node, where) {
+function image(node, where, base) {
+  let checked;
   try {
-    return checkImage({ src: node.url, alt: node.alt }, where);
+    checked = checkImage({ src: node.url, alt: node.alt }, where);
   } catch (error) {
     fail(where, error.message);
   }
+  return { ...checked, src: withBase(checked.src, base) };
 }
 
 const blank = (node) => node.type === "text" && !node.value.trim();
 
 /** Paragraphs and photos between a question and its choices. */
-function questionBody(nodes, where) {
+function questionBody(nodes, where, base) {
   let html = "";
   for (const node of nodes) {
     if (node.type !== "paragraph") fail(where, `${node.type} cannot stand between a question and its choices`);
     const parts = node.children.filter((child) => !blank(child));
     if (parts.length === 1 && parts[0].type === "image")
-      html += renderQuestionImage(image(parts[0], where));
+      html += renderQuestionImage(image(parts[0], where, base));
     else html += `<p class="mb-0">${inline(node.children, where)}</p>`;
   }
   return html ? { html } : undefined;
 }
 
-function parseChoice(item, where) {
+function parseChoice(item, where, base) {
   const [first, ...rest] = item.children ?? [];
   if (first?.type !== "paragraph") fail(where, "each choice starts with its text");
   // A leading photo, `- [x] ![alt](/a.webp) Text`, fills the card's frame.
   let children = first.children;
   let media;
   if (children[0]?.type === "image") {
-    media = image(children[0], where);
+    media = image(children[0], where, base);
     children = children.slice(1);
     if (children[0]?.type === "text")
       children = [{ ...children[0], value: children[0].value.replace(/^\s+/, "") }, ...children.slice(1)];
@@ -172,9 +193,10 @@ function parseChoice(item, where) {
 /**
  * The quiz data of a fence's mdast tree.
  * @param {{ children?: any[] }} tree
- * @param {{ title?: string, where?: string }} [options]
+ * @param {{ title?: string, where?: string, base?: string }} [options]
+ *   `base` is the host's base path; site image paths are served under it.
  */
-export function parseQuiz(tree, { title = "", where = "quiz" } = {}) {
+export function parseQuiz(tree, { title = "", where = "quiz", base = "/" } = {}) {
   const questions = [];
   let current;
   let tail = [];
@@ -182,7 +204,7 @@ export function parseQuiz(tree, { title = "", where = "quiz" } = {}) {
     if (!current) return;
     if (!current.choices) fail(current.where, "needs a task list of choices (`- [x]` / `- [ ]`)");
     current.explanation = blocks(tail, current.where);
-    current.body = questionBody(current.bodyNodes, current.where);
+    current.body = questionBody(current.bodyNodes, current.where, base);
     delete current.bodyNodes;
     questions.push(current);
     tail = [];
@@ -196,7 +218,7 @@ export function parseQuiz(tree, { title = "", where = "quiz" } = {}) {
     else if (node.type === "list" && !current.choices) {
       if (!node.children.every((item) => typeof item.checked === "boolean"))
         fail(current.where, "every choice is a task item (`- [x]` or `- [ ]`)");
-      current.choices = node.children.map((item) => parseChoice(item, current.where));
+      current.choices = node.children.map((item) => parseChoice(item, current.where, base));
     } else if (!current.choices) current.bodyNodes.push(node);
     else tail.push(node);
   }
@@ -256,7 +278,7 @@ function filePath(fileURL) {
 /**
  * The Sätteri plugin factory. Each document numbers its quizzes; ids hash the
  * file and that number, so two quizzes on one page never share an id.
- * @param {{ lang?: string }} [options]
+ * @param {{ lang?: string, base?: string }} [options]
  */
 export function satteriQuiz(options = {}) {
   return (document) => {
@@ -269,11 +291,11 @@ export function satteriQuiz(options = {}) {
         count += 1;
         const where = `${path || "Markdown"} quiz ${count}`;
         const meta = parseQuizMeta(node.meta, where);
-        const tree = markdownToMdast(String(node.value ?? ""), {
+        const tree = loadParser()(String(node.value ?? ""), {
           features: { gfm: true, frontmatter: false },
           position: false,
         });
-        const quiz = parseQuiz(tree, { title: meta.title, where });
+        const quiz = parseQuiz(tree, { title: meta.title, where, base: options.base });
         const lang = meta.lang || documentLang(context, options.lang);
         const id = `quiz-${createHash("sha256").update(`${path}\0${count}`).digest("hex").slice(0, 10)}`;
         try {
@@ -292,12 +314,13 @@ const marker = Symbol.for("wpmoo.quiz");
  * Add the quiz plugin to Astro's Markdown processor, replacing an earlier
  * copy when the config hook runs again.
  * @param {{ name?: string, options?: Record<string, unknown> } | undefined} processor
- * @param {{ lang?: string }} [options]
+ * @param {{ lang?: string, base?: string }} [options]
  */
 export function addQuiz(processor, options = {}) {
   const list = processor?.name === "satteri" ? processor.options?.mdastPlugins : undefined;
   if (!Array.isArray(list))
     throw new TypeError("moo.quiz needs the satteri Markdown processor");
+  loadParser();
   for (let index = list.length - 1; index >= 0; index--)
     if (list[index]?.[marker]) list.splice(index, 1);
   const entry = satteriQuiz(options);
