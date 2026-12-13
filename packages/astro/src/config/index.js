@@ -547,8 +547,6 @@ function mergeLayout(...layers) {
           for (const [field, option] of Object.entries(value)) {
             if (option !== undefined) aside[field] = option;
           }
-          if (aside.sticky && aside.stickyLast > 0)
-            throw new TypeError("aside sticky and stickyLast cannot be combined");
           output.aside = { ...aside };
         }
       } else if (key === "parts") mergeParts(parts, value);
@@ -556,6 +554,10 @@ function mergeLayout(...layers) {
       else output[key] = value;
     }
   }
+  // Checked on the merged result: a later layer may resolve an earlier
+  // conflict with stickyLast: 0, sticky: false or aside: null.
+  if (output.aside?.sticky && output.aside.stickyLast > 0)
+    throw new TypeError("aside sticky and stickyLast cannot be combined");
   if (output.headerOverlay && output.shellMode !== "document")
     throw new TypeError("headerOverlay requires shellMode document");
   if (output.shellMode === "document" && output.sidebar && (output.sidebar.mode ?? "sidebar") === "sidebar")

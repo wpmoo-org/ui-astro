@@ -239,7 +239,9 @@ if (JSON.stringify(getSiteContext()).includes("src/data/")) throw new Error("Pub
 
     def test_actual_invalid_sources_graphs_and_references_have_fatal_owner_diagnostics(self):
         cases = [
-            ("malformed", "category malformed JSON source"),
+            # Since Astro 7.5 the native file() loader fails the build on
+            # unparseable data before the SDK validates the source.
+            ("malformed", "src/data/category.json\nUnexpected end of JSON input"),
             ("map", "category JSON source must contain an array"),
             ("duplicate", "category contains multiple entries with the same slug: `root`"),
             ("cycle", "category parent cycle"),

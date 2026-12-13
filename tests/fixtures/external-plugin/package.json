@@ -34,7 +34,7 @@
     "./views/Loop.astro": "./views/Loop.astro"
   },
   "peerDependencies": {
-    "@wpmoo/astro": "0.2.0",
-    "astro": "7.4.7"
+    "@wpmoo/astro": "0.3.0",
+    "astro": "7.5.1"
   }
 }

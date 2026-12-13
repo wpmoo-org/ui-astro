@@ -114,6 +114,18 @@ test("stickyLast follows overrides and cannot be combined with sticky", () => {
     resolvePageOptions(site, "page", "single", { aside: { sticky: true, stickyLast: 0 } }).aside.sticky,
     true,
   );
+  // The conflict is judged on the merged result, so a later layer may resolve it.
+  const layered = defineSite({
+    defaults: { aside: { stickyLast: 2 } },
+    types: { post: { aside: { sticky: true }, views: { single: { aside: { stickyLast: 0 } } } } },
+  });
+  assert.equal(resolvePageOptions(layered, "post", "single").aside.sticky, true);
+  assert.equal(resolvePageOptions(layered, "post", "single").aside.stickyLast, 0);
+  assert.equal(resolvePageOptions(layered, "post", "archive", { aside: null }).aside, null);
+  assert.throws(
+    () => resolvePageOptions(layered, "post", "archive"),
+    /aside sticky and stickyLast cannot be combined/,
+  );
 });
 test("stickyLast lets the aside stretch and keeps order and mobile classes", async () => {
   const { contentFrameClasses } = await import("../packages/astro/src/layouts/content-frame.js");
@@ -160,6 +172,15 @@ test("splitAsideChildren pins the last rendered boxes in authored order", async 
   assert.equal(splitAsideChildren("<script>x()</script>", 1), null);
   for (const broken of ["<div><span></div>", "<div>open", "<div class='x>", "<!-- open"])
     assert.equal(splitAsideChildren(broken, 1), null);
+  // HTML keeps a self-closed non-void element open, so the split is unsafe.
+  assert.equal(
+    splitAsideChildren('<div/><section id="a">A</section><section id="b">B</section>', 2),
+    null,
+  );
+  const svg = splitAsideChildren('<svg viewBox="0 0 1 1"/><section id="a">A</section>', 1);
+  assert.equal(svg.pinned, '<section id="a">A</section>');
+  const math = splitAsideChildren("<math><mi/></math><p>B</p>", 1);
+  assert.equal(math.pinned, "<p>B</p>");
 });
 test("ContentAside renders the pinned group from the aside breakpoint only", async () => {
   const { readFile } = await import("node:fs/promises");
