@@ -41,12 +41,25 @@ function fail(where, message) {
   throw new QuizSyntaxError(`${where}: ${message}`);
 }
 
+/** Whether text holds `[[…]]` with no `]` inside; one linear scan. */
+function hasFillIn(text) {
+  let from = 0;
+  for (;;) {
+    const open = text.indexOf("[[", from);
+    if (open < 0) return false;
+    const close = text.indexOf("]", open + 2);
+    if (close < 0) return false;
+    if (text[close + 1] === "]") return true;
+    from = close + 1;
+  }
+}
+
 function inline(nodes, where) {
   let html = "";
   for (const node of nodes ?? []) {
     switch (node.type) {
       case "text":
-        if (/\[\[[^\]]*\]\]/.test(node.value))
+        if (hasFillIn(node.value))
           fail(where, "fill-in answers ([[…]]) are not supported yet");
         html += escapeText(node.value);
         break;
@@ -196,16 +209,34 @@ export function parseQuiz(tree, { title = "", where = "quiz" } = {}) {
 export function parseQuizMeta(meta, where = "quiz") {
   const result = {};
   const source = String(meta ?? "").trim();
-  const pattern = /\s*([a-z]+)=(?:"([^"]*)"|([^\s"]+))/gy;
-  let match;
-  let end = 0;
-  while ((match = pattern.exec(source))) {
-    const [, key, quoted, bare] = match;
+  const space = (char) => char === " " || char === "\t";
+  const unreadable = () => fail(where, `cannot read options "${source}"`);
+  // A hand scan of key="value" or key=value pairs keeps the cost linear.
+  let at = 0;
+  while (at < source.length) {
+    if (space(source[at])) {
+      at += 1;
+      continue;
+    }
+    let end = at;
+    while (source[end] >= "a" && source[end] <= "z") end += 1;
+    if (end === at || source[end] !== "=") unreadable();
+    const key = source.slice(at, end);
+    let value;
+    if (source[end + 1] === '"') {
+      const close = source.indexOf('"', end + 2);
+      if (close < 0) unreadable();
+      value = source.slice(end + 2, close);
+      at = close + 1;
+    } else {
+      at = end + 1;
+      while (at < source.length && !space(source[at]) && source[at] !== '"') at += 1;
+      if (at === end + 1) unreadable();
+      value = source.slice(end + 1, at);
+    }
     if (key !== "title" && key !== "lang") fail(where, `unknown option "${key}"`);
-    result[key] = quoted ?? bare;
-    end = pattern.lastIndex;
+    result[key] = value;
   }
-  if (source.slice(end).trim()) fail(where, `cannot read options "${source}"`);
   return result;
 }
 

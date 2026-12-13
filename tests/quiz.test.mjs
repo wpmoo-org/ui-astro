@@ -168,3 +168,15 @@ test("a question is correct only when the chosen set equals the correct set", ()
   assert.equal(isCorrect([input(true, true), input(true, false)]), false);
   assert.equal(scoreText("{correct} of {total} correct", 2, 3), "2 of 3 correct");
 });
+
+test("meta and fill-in checks stay linear on hostile input", () => {
+  assert.deepEqual(parseQuizMeta('title="A b" lang=de'), { title: "A b", lang: "de" });
+  for (const meta of ['title="open', "title=", '=x', 'title=a"b', "a".repeat(50_000)])
+    assert.throws(() => parseQuizMeta(meta), QuizSyntaxError, meta.slice(0, 20));
+  const started = performance.now();
+  assert.throws(() => parseQuizMeta("a".repeat(200_000)), QuizSyntaxError);
+  assert.doesNotThrow(() => parse(`## Q\n- [x] ${"[[".repeat(50_000)}\n- [ ] B\n`));
+  assert.ok(performance.now() - started < 2_000);
+  assert.throws(() => parse("## Q\n- [x] a [[b]] c\n- [ ] B\n"), /fill-in/);
+  assert.doesNotThrow(() => parse("## Q\n- [x] a [[b] c]]\n- [ ] B\n"));
+});
