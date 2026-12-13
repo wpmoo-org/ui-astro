@@ -502,6 +502,15 @@ script loads only on pages that contain a quiz. Pages that compose in Astro
 can use `@wpmoo/astro/blocks/Quiz.astro` with `questions` props instead; both
 render the same markup.
 
+Choices use the Core choice card's medium title weight. A site that prefers
+regular-weight choices sets it in its own stylesheet, for quizzes only:
+
+```css
+[data-moo-quiz] .form-check-card-title {
+  font-weight: var(--bs-body-font-weight);
+}
+```
+
 ## Content placements, drawer and aside
 
 Declare a reusable block once in the integration, then select where it appears.
