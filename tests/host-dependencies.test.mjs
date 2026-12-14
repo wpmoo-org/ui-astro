@@ -47,7 +47,14 @@ test("shared checker tools and host MDX never become SDK dependencies", () => {
   });
   assert.equal(manifest.dependencies["chart.js"], undefined);
   assert.equal(manifest.peerDependencies["chart.js"], ">=4.6.1 <5");
-  assert.deepEqual(manifest.peerDependenciesMeta, { "chart.js": { optional: true } });
+  // Sätteri is opt-in too: only `quiz: true` parses Markdown itself, with
+  // the parser Astro already installs.
+  assert.equal(manifest.dependencies.satteri, undefined);
+  assert.equal(manifest.peerDependencies.satteri, "^0.11.7");
+  assert.deepEqual(manifest.peerDependenciesMeta, {
+    "chart.js": { optional: true },
+    satteri: { optional: true },
+  });
   assert.deepEqual(lock.packages[""].devDependencies, root.devDependencies);
   assert.deepEqual(lock.packages["apps/demo"].dependencies, demo.dependencies);
   assert.deepEqual(

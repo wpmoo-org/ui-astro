@@ -77,6 +77,7 @@ export default defineConfig({
       ],
       taxonomies,
       taxonomyRoutes: { archive: "host" },
+      quiz: true,
     }),
   ],
   server: {

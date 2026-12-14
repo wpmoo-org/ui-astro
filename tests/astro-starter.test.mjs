@@ -297,7 +297,7 @@ test("direct_starter_rejects_extra_artifacts_or_links", async () => {
     filename: "wpmoo-astro-0.3.0.tgz",
     manifest: { version: "0.3.0" },
     integrity:
-      "sha512-zPH/ZEb+fGP1ax3D5OQjxJ5L38953fSXOUDyzlUd+E6FItrX4KhcZ/17r/L1C3lFz86ojUYexfJdICwoLdbTlA==",
+      "sha512-RAOiqwHU7Y3T3e9Q0xzWLgFdSRS7pFIHQdIEiOgF8mQxINbX9uTbWB/iJQ9W2kQbcbbmzk4mHDxu1+54XG5xrw==",
   };
   const artifacts = { "@wpmoo/astro": sdk };
   validateStarterLock(manifest, lock, artifacts);

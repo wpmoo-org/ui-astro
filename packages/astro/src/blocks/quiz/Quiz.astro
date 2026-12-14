@@ -1,0 +1,75 @@
+---
+// A self-check quiz written as data instead of a Markdown `quiz` fence. It
+// renders through the same quiz-render.js as the fence, so both look and
+// behave alike: one correct choice makes a radio question, two or more a
+// checkbox question; Check answer shows correct or incorrect with the
+// explanation, and the score appears once every question is checked.
+// Text is plain and escaped. Correct answers are in the page: this is a
+// self-check, not an exam.
+import { renderQuiz, withBase } from "./quiz-render.js";
+import { quizLabels } from "./quiz-labels.js";
+
+export interface QuizImage {
+  /** A site path (/images/a.webp) or an http(s) URL. */
+  src: string;
+  /** Empty for a decorative photo; otherwise part of the choice's name. */
+  alt?: string;
+}
+
+export interface QuizChoice {
+  label: string;
+  /** Shown in the card's square frame. */
+  image?: QuizImage;
+  correct?: boolean;
+  /** Shown under this choice once its question is checked. */
+  explanation?: string;
+}
+
+export interface QuizQuestion {
+  prompt: string;
+  /** Shown under the question, above its choices. */
+  image?: QuizImage;
+  choices: QuizChoice[];
+  /** Shown in the correct or incorrect message after checking. */
+  explanation?: string;
+}
+
+interface Props {
+  /** Unique on the page; prefixes every id inside the quiz. */
+  id: string;
+  title?: string;
+  questions: QuizQuestion[];
+  /** Language of the built-in labels; defaults to the page language. */
+  lang?: string;
+  labels?: Partial<ReturnType<typeof quizLabels>>;
+}
+
+const { id, title = "", questions, lang, labels = {} } = Astro.props;
+// Site image paths are served under the host's base.
+const based = (image?: QuizImage) =>
+  image && { ...image, src: withBase(String(image.src ?? "").trim(), import.meta.env.BASE_URL) };
+const html = renderQuiz(
+  {
+    title,
+    questions: questions.map((question) => ({
+      prompt: question.prompt,
+      image: based(question.image),
+      explanation: question.explanation,
+      choices: question.choices.map((choice) => ({
+        content: choice.label,
+        correct: choice.correct === true,
+        explanation: choice.explanation,
+        image: based(choice.image),
+      })),
+    })),
+  },
+  { id, labels: quizLabels(lang ?? Astro.currentLocale, labels) },
+);
+---
+
+<Fragment set:html={html} />
+
+<script>
+  import { startQuizzes } from "./quiz.js";
+  startQuizzes();
+</script>
