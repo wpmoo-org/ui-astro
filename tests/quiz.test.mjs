@@ -207,3 +207,8 @@ test("the integration does not load satteri unless a quiz is enabled", async () 
   assert.doesNotMatch(source, /^import[^;]*from "satteri"/mu);
   assert.match(source, /requirePeer\("satteri"\)/u);
 });
+
+test("fence options split on any whitespace, Unicode spaces included", () => {
+  assert.deepEqual(parseQuizMeta("title=Intro\u00a0lang=de"), { title: "Intro", lang: "de" });
+  assert.deepEqual(parseQuizMeta('title="A B"\u2003lang=de'), { title: "A B", lang: "de" });
+});

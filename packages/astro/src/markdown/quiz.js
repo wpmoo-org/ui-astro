@@ -231,7 +231,9 @@ export function parseQuiz(tree, { title = "", where = "quiz", base = "/" } = {})
 export function parseQuizMeta(meta, where = "quiz") {
   const result = {};
   const source = String(meta ?? "").trim();
-  const space = (char) => char === " " || char === "\t";
+  // One character at a time, so the test stays linear; \s also covers
+  // Unicode spaces such as the no-break space.
+  const space = (char) => /\s/u.test(char);
   const unreadable = () => fail(where, `cannot read options "${source}"`);
   // A hand scan of key="value" or key=value pairs keeps the cost linear.
   let at = 0;
