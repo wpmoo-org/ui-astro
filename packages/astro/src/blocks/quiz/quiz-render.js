@@ -59,7 +59,10 @@ export function checkImage(image, place) {
 
 /** A site path under the host's `base` (Astro's BASE_URL); URLs stay as they are. */
 export function withBase(src, base = "/") {
-  const root = String(base || "/").replace(/\/+$/, "");
+  let root = String(base || "/");
+  let end = root.length;
+  while (end > 0 && root[end - 1] === "/") end--;
+  root = root.slice(0, end);
   return root && src.startsWith("/") ? `${root}${src}` : src;
 }
 
