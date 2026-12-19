@@ -105,7 +105,7 @@ test("package retains all existing public wrappers plus the shared TOC and the e
   assert.equal(lock.name, "@wpmoo/astro-workspace");
   assert.equal(lock.packages["packages/astro"].name, declared.name);
   assert.equal(surface.package, declared.name);
-  assert.equal(Object.keys(declared.exports).length, 120);
+  assert.equal(Object.keys(declared.exports).length, 121);
   assert.equal(
     declared.exports["./blocks/Carousel.astro"],
     "./src/blocks/carousel/Carousel.astro",
@@ -131,7 +131,7 @@ test("package retains all existing public wrappers plus the shared TOC and the e
     Object.keys(declared.exports).filter((path) =>
       path.startsWith("./components/"),
     ).length,
-    47,
+    48,
   );
   assert.equal(declared.exports["./config"], "./src/config/index.js");
   assert.equal(declared.exports["./seo"], "./src/seo/index.js");

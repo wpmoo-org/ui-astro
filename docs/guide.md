@@ -881,6 +881,31 @@ keeps the inactive panel's DOM and form values. Other height values are rejected
 `Alert.astro` accepts a title, a description, or both; omitting a title produces
 no empty heading. An alert with only blank text is rejected.
 
+`CheckboxGroup.astro` renders a `fieldset.checkbox-group` of native
+checkboxes for one question that accepts several answers. With
+`variant="cards"` each item is a Core choice card (`.form-check-card`, title
+and optional `.form-text` description) whose leading control is a checkbox,
+so several cards can be selected. An item `name` replaces the group `name` for
+forms that submit one field per option; there is no `required` prop, because
+HTML `required` on a checkbox demands that one box. Published Core 2.3.0
+places the card control at the end and has no `.checkbox-group` legend reset;
+the next Core release leads the card with the control and resets the legend.
+
+```astro
+---
+import CheckboxGroup from "@wpmoo/astro/components/CheckboxGroup.astro";
+---
+<CheckboxGroup
+  name="support"
+  legend="How would you like to support us?"
+  variant="cards"
+  items={[
+    { id: "support_a", name: "support_a", value: "1", label: "Mentoring", description: "Coach a team for one season." },
+    { id: "support_b", name: "support_b", value: "1", label: "Jury", description: "Review projects at the final." },
+  ]}
+/>
+```
+
 `DataTable.astro` composes `Empty.astro` for its empty-result surface. DataTable
 owns the live region, filtered/zero-row message, visibility and clear-filters
 action. Published Core 1.3.0 supports the shared `.empty-state-*` selectors
