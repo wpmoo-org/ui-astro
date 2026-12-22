@@ -31,7 +31,7 @@ class MixedContentConsumer(unittest.TestCase):
     def test_mixed_md_mdx_share_page_post_contracts(self):
         result, _ = self.build(None, files=mdx_files(), check=True, extra_modules=("@astrojs/mdx",))
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        expected = {"about/index.html", "enhanced/index.html", "landing/index.html",
+        expected = {"404.html", "about/index.html", "enhanced/index.html", "landing/index.html",
                     "posts/index.html", "posts/article/index.html", "posts/enhanced-article/index.html"}
         self.assertEqual(set(result.generated_html), expected)
         for path, html in result.generated_html.items():
@@ -130,8 +130,8 @@ class MixedContentConsumer(unittest.TestCase):
         files["src/content/page/about.mdx"] = files["src/content/page/about.mdx"].replace("slug: enhanced\n", "slug: landing\n")
         result, _ = self.build(None, files=files, extra_modules=("@astrojs/mdx",))
         self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("PrerenderRouteConflict", result.stdout + result.stderr)
-        self.assertIn("/landing", result.stdout + result.stderr)
+        self.assertIn("page/about.mdx (locale en) at /landing has an owner conflict", result.stdout + result.stderr)
+        self.assertIn("src/pages/landing.astro", result.stdout + result.stderr)
 
     def test_missing_official_mdx_integration_fails_required_source_preservation(self):
         files = mdx_files()

@@ -3,9 +3,9 @@
 ## Scope and Supported Versions
 
 Moo UI Astro provides the SDK in `packages/astro`, its development demo in
-`apps/demo`, and repository verification tooling. The SDK is currently an
-unpublished `0.3.0` candidate. Fixes are prepared against the current `dev`
-branch; no published stable support line is claimed here.
+`apps/demo`, and repository verification tooling. The SDK is published on
+npm as `@wpmoo/astro`. Fixes are prepared against the current `dev` branch and
+ship in the next release; no long-term support line is claimed here.
 
 The underlying Moo UI Core package has its own
 [security policy](https://github.com/wpmoo-org/ui/security/policy).

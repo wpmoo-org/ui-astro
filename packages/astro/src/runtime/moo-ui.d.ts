@@ -32,6 +32,7 @@ export declare const Slider: RuntimeConstructor;
 export declare const OverlayScrollbar: typeof import("./overlay-scrollbar.js").default;
 export declare const PasswordRequirements: RuntimeConstructor;
 export declare const ImageGallery: RuntimeConstructor;
+export declare const ImageNote: RuntimeConstructor;
 export declare const ConsentManager: RuntimeConstructor;
 
 declare const MooUI: {
@@ -50,6 +51,7 @@ declare const MooUI: {
   readonly OverlayScrollbar: typeof OverlayScrollbar;
   readonly PasswordRequirements: typeof PasswordRequirements;
   readonly ImageGallery: typeof ImageGallery;
+  readonly ImageNote: typeof ImageNote;
   readonly ConsentManager: typeof ConsentManager;
 };
 export default MooUI;

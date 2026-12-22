@@ -101,7 +101,7 @@ export const GET = async () => Response.json(await getTaxonomyPaths({ routePatte
 '''
         result, _ = self.taxonomy_build(files)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertEqual(set(result.generated_html), {"contact/index.html", "topics/about/index.html", "posts/index.html", "posts/announcement/index.html", "c/parent/index.html", "c/child/index.html", "c/astro/index.html", "c/empty/index.html"})
+        self.assertEqual(set(result.generated_html), {"404.html", "contact/index.html", "topics/about/index.html", "posts/index.html", "posts/announcement/index.html", "c/parent/index.html", "c/child/index.html", "c/astro/index.html", "c/empty/index.html"})
         paths = json.loads(result.generated_data["paths.json"])
         self.assertEqual({path["routePattern"] for path in paths}, {"/c/[slug]"})
         self.assertEqual({path["props"]["href"] for path in paths}, {"/docs/c/parent/", "/docs/c/child/", "/docs/c/astro/", "/docs/c/empty/"})
@@ -168,7 +168,7 @@ const Content = props.kind === "page" ? (await render(props.entry)).Content : nu
 '''
                 result, _ = self.build(None, files=selected, config_imports=CONFIG_IMPORTS, configuration=configuration, check=True)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-                self.assertEqual(set(result.generated_html), {"index.html", "contact/index.html", "guide/setup/index.html", "layouts/index.html", "guides/index.html", "astro/index.html", "empty/index.html"})
+                self.assertEqual(set(result.generated_html), {"404.html", "index.html", "contact/index.html", "guide/setup/index.html", "layouts/index.html", "guides/index.html", "astro/index.html", "empty/index.html"})
                 contract = json.loads(result.generated_data["root.json"])
                 self.assertEqual({(item["slug"], item["kind"]) for item in contract}, {(None, "page"), ("contact", "page"), ("guide/setup", "page"), ("layouts", "taxonomy"), ("guides", "taxonomy"), ("astro", "taxonomy"), ("empty", "taxonomy")})
                 self.assertIn("Setup body.", result.generated_html["guide/setup/index.html"])
@@ -185,11 +185,11 @@ const Content = props.kind === "page" ? (await render(props.entry)).Content : nu
         config = 'integrations: [moo({ plugins: [], taxonomies })]'
         result, _ = self.taxonomy_build(files, configuration=config)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertEqual(set(result.generated_html), {"parent/index.html", "child/index.html", "astro/index.html", "empty/index.html"})
+        self.assertEqual(set(result.generated_html), {"404.html", "parent/index.html", "child/index.html", "astro/index.html", "empty/index.html"})
         files["src/data/category.json"] = files["src/data/tag.json"] = "[]"
         empty, _ = self.taxonomy_build(files, configuration=config)
         self.assertEqual(empty.returncode, 0, empty.stdout + empty.stderr)
-        self.assertEqual(empty.generated_html, {})
+        self.assertEqual(set(empty.generated_html), {"404.html"})
         from test_i18n_contract import localized_files, configuration
         files = localized_files()
         files["src/definitions.mjs"] = files["src/definitions.mjs"].replace('slug: "kategorie"', 'basePath: "/"').replace('include: "descendants"', 'include: "descendants", basePath: "/c"')
@@ -374,7 +374,7 @@ const sample = definePlugin({ apiVersion: 1, id: "projects", label: "Projects", 
         files = {"src/content.config.mjs": 'import { defineCollection } from "astro:content"; import { file } from "astro/loaders"; import { termSchema } from "@wpmoo/astro/taxonomies/content"; export const collections = { tag: defineCollection({ loader: file("src/data/tag.json"), schema: termSchema }) };', "src/data/tag.json": "[]"}
         result, _ = self.build(None, configuration='integrations: [moo({ plugins: [], taxonomies: [defineTaxonomy({ id: "tag", label: "Tags", source: new URL("./src/data/tag.json", import.meta.url), archive: {} })] })]', config_imports='import { defineTaxonomy } from "@wpmoo/astro/taxonomies";', files=files)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertEqual(result.generated_html, {})
+        self.assertEqual(set(result.generated_html), {"404.html"})
 
     def test_root_collision_names_both_sources(self):
         from test_i18n_contract import localized_files, configuration

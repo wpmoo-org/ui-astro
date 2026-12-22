@@ -119,7 +119,7 @@ export function validateStarterLock(manifest, lock, artifacts) {
   }
   for (const [name, version] of Object.entries({
     astro: "7.5.1",
-    "@wpmoo/ui": "2.3.0",
+    "@wpmoo/ui": "2.5.0",
     bootstrap: "5.3.8",
     "@astrojs/mdx": "8.2.0",
     "@astrojs/check": "0.9.10",

@@ -56,7 +56,7 @@ class PostRendering(unittest.TestCase):
         result, _ = self.build(None, configuration=configuration,
                                config_imports='import { post } from "@wpmoo/astro/plugins/post";', files=post_files())
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertEqual(set(result.generated_html), {"news/index.html", "news/first/index.html", "news/second/index.html"})
+        self.assertEqual(set(result.generated_html), {"404.html", "news/index.html", "news/first/index.html", "news/second/index.html"})
         archive = parse(result.generated_html["news/index.html"])
         first = parse(result.generated_html["news/first/index.html"])
         second = parse(result.generated_html["news/second/index.html"])
@@ -116,7 +116,7 @@ if (context.plugins[0].contentTypes[0].collection !== "post" || "sources" in con
         result, _ = self.build(None, configuration='integrations: [moo({ plugins: [post()] })]',
                                config_imports='import { post } from "@wpmoo/astro/plugins/post";', files=files)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertEqual(set(result.generated_html), {"posts/index.html"})
+        self.assertEqual(set(result.generated_html), {"404.html", "posts/index.html"})
         self.assertIn("No posts yet.", result.generated_html["posts/index.html"])
 
     def test_native_post_urls_keep_source_classes_across_language_mount_and_slash_policies(self):
@@ -152,7 +152,7 @@ if (JSON.stringify(actual) !== JSON.stringify(''' + json.dumps(expected) + '''))
 ---
 <h1>Post URL contract</h1>
 '''
-                configuration = f'base: "/docs", trailingSlash: "{trailing}", integrations: [moo({{ plugins: [post({{ label: "Aktuelles", basePath: "/aktuelles" }})], site: {{ defaults: {{ lang: "{lang}" }} }} }})]'
+                configuration = f'base: "/docs", trailingSlash: "{trailing}", integrations: [moo({{ plugins: [post({{ label: "Aktuelles", basePath: "/aktuelles" }})], site: {{ defaults: {{ lang: "{lang}", sidebar: {{}} }} }} }})]'
                 result, _ = self.build(source, configuration=configuration,
                                        config_imports='import { post } from "@wpmoo/astro/plugins/post";', files=files)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -165,6 +165,9 @@ if (JSON.stringify(actual) !== JSON.stringify(''' + json.dumps(expected) + '''))
                     self.assertTrue(any(identity_class in attrs.get("class", "").split() for _, attrs in elements))
                     self.assertTrue(any(tag == "html" and attrs.get("lang") == lang for tag, attrs in elements))
                     self.assertIn(f"<title>{title}</title>", single)
+                    # The Sidebar navigation carries the archive label to each Single.
+                    self.assertTrue(any(tag == "a" and attrs.get("data-slot") == "sidebar-menu-button"
+                                        and attrs.get("href", "").rstrip("/") == "/docs/aktuelles" for tag, attrs in elements))
                     self.assertIn("Aktuelles", single)
                 owner = next(attrs for _, attrs in parse(archive) if attrs.get("data-moo-document-owner") == "true")
                 self.assertTrue({"archive", "post"}.issubset(owner["class"].split()))
@@ -219,7 +222,7 @@ const entry = { collection: "post" as const, id: "first.md", data: postSchema.pa
         files["src/content/page/contact.md"] = "---\ntitle: Contact\nstatus: publish\nnavOrder: 1\n---\nContact body.\n"
         result, _ = self.build(None, configuration='integrations: [moo()]', files=files)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertEqual(set(result.generated_html), {"index.html", "contact/index.html", "posts/index.html", "posts/first/index.html", "posts/second/index.html"})
+        self.assertEqual(set(result.generated_html), {"404.html", "index.html", "contact/index.html", "posts/index.html", "posts/first/index.html", "posts/second/index.html"})
         for output in ("posts/index.html", "posts/first/index.html", "posts/second/index.html"):
             self.assertEqual(footer_links(parse(result.generated_html[output])), ["/"])
 
@@ -283,7 +286,7 @@ const { entry } = Astro.props;
                                        config_imports='import { post } from "@wpmoo/astro/plugins/post";', files={**files, **supplied})
                 if valid:
                     self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-                    self.assertEqual(set(result.generated_html), {"posts/index.html", "posts/first/index.html", "posts/second/index.html"})
+                    self.assertEqual(set(result.generated_html), {"404.html", "posts/index.html", "posts/first/index.html", "posts/second/index.html"})
                 else:
                     self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
                     self.assertIn(pattern, result.stdout + result.stderr)
@@ -291,11 +294,13 @@ const { entry } = Astro.props;
 
     def test_no_output_cannot_skip_post_source_identity_and_future_url_claim_collisions(self):
         files = post_files()
-        files["src/content/post/First.md"] = '---\ntitle: Same URL\nstatus: future\npublished_at: "2099-01-01T12:00:00Z"\n---\nFuture body.\n'
+        # Accent folding, not letter case: First.md would overwrite first.md on a
+        # case-insensitive file system.
+        files["src/content/post/Fírst.md"] = '---\ntitle: Same URL\nstatus: future\npublished_at: "2099-01-01T12:00:00Z"\n---\nFuture body.\n'
         files["src/pages/posts/index.astro"] = "<h1>Host archive</h1>"
         files["src/pages/posts/[...slug].astro"] = '---\nexport function getStaticPaths() { return []; }\n---\n<h1>Unused</h1>'
         result, _ = self.build(None, configuration='integrations: [moo({ plugins: [post({ routes: { archive: "host", single: "host" } })] })]',
                                config_imports='import { post } from "@wpmoo/astro/plugins/post";', files=files)
         self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertRegex(result.stdout + result.stderr, r"First\.md.*first\.md|first\.md.*First\.md")
+        self.assertRegex(result.stdout + result.stderr, r"Fírst\.md.*first\.md|first\.md.*Fírst\.md")
         self.assertIn("/posts/first", result.stdout + result.stderr)

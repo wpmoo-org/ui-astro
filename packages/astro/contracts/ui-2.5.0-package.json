@@ -1,0 +1,143 @@
+{
+  "schema_version": 1,
+  "package": "@wpmoo/ui",
+  "version": "2.5.0",
+  "registry_url": "https://registry.npmjs.org/@wpmoo/ui/-/ui-2.5.0.tgz",
+  "integrity": "sha512-c7y/d1hFTvhNqhdgtDDLcbIfCBVeUlBfXi3ZrRJb1FaVZix5yj19Um6HO2pu9BGSJjlqkrrOHnROPwuYOT2B6Q==",
+  "tarball_sha256": "8be84b9a542ca883663f7bd9b03f9e8cc0ee8114a580efdcf525f907ec87e5e3",
+  "git_head": null,
+  "exports": {
+    "./password-requirements.js": {
+      "target": "./dist/js/password-requirements.js",
+      "sha256": "0ab0f71a0d77e763e705423a9d829371d086bde510478977f0cc2f95d37f5718"
+    },
+    "./moo-ui.css": {
+      "target": "./dist/assets/css/moo-ui.css",
+      "sha256": "e93941f562a3f984907203457eb2588a973cc65d4af20a13b1fefadf05e53b17"
+    },
+    "./moo-ui.min.css": {
+      "target": "./dist/assets/css/moo-ui.min.css",
+      "sha256": "040e60a39255e97b2fa82742da37b544fc28481d766283eedefe3426d4c41f7c"
+    },
+    "./moo.css": {
+      "target": "./dist/assets/css/moo.css",
+      "sha256": "eee4b23aa044cfddbc4789da351bcb487591588a0f65e8cf1c70fc3c55e98932"
+    },
+    "./moo.min.css": {
+      "target": "./dist/assets/css/moo.min.css",
+      "sha256": "9690ab70ec06d2ab962b1ba49b0c222ccbf8854c7d94ed274b06538410f16e17"
+    },
+    "./moo-ui.js": {
+      "target": "./dist/js/moo-ui.js",
+      "sha256": "ea0c6bfbec41d0a7a46b61e8188417fda6bbd3015d2709667614fbcb48b5f3fa"
+    },
+    "./moo-ui.min.js": {
+      "target": "./dist/js/moo-ui.min.js",
+      "sha256": "ea11c3e8973c35aeb4167e8cf6e07bfc495897aa7e3c326e31b8925d9380b207"
+    },
+    "./combobox.js": {
+      "target": "./dist/js/combobox.js",
+      "sha256": "ea00c1aac975166a5d5bc42cdbb5e899deb7fa816efb48af36181392bb92ec96"
+    },
+    "./sidebar.js": {
+      "target": "./dist/js/sidebar.js",
+      "sha256": "3d78dea66d1001aef7ac0dbd75c1a8cc7a6fa32e75564e8b8d436c1958dc01d8"
+    },
+    "./context-menu.js": {
+      "target": "./dist/js/context-menu.js",
+      "sha256": "c16838f69ec5d8414c5802e35b44e18ef348edd6b961162e1f15b408f5174760"
+    },
+    "./datatable.js": {
+      "target": "./dist/js/datatable.js",
+      "sha256": "9d1364487d77b7fb57a38be1972af46b0a7f2ae36d8ef4516c58749b1fa7b636"
+    },
+    "./slider.js": {
+      "target": "./dist/js/slider.js",
+      "sha256": "b1ef9ba8a48c0018d6e0be8fce1d776d854021c489dfb102dad9359e66d34ac3"
+    },
+    "./toc.js": {
+      "target": "./dist/js/toc.js",
+      "sha256": "191efc8b510998723e94b6eaf48f3562663e56c8db292e010f3d01f9760c1dfa"
+    },
+    "./overlay-scrollbar.js": {
+      "target": "./dist/js/overlay-scrollbar.js",
+      "sha256": "e7e32eb91a1aec8733621950d6e6109359b441a848a70f8c4eccff267c9a2c77"
+    },
+    "./table-of-contents.js": {
+      "target": "./dist/js/table-of-contents.js",
+      "sha256": "667ef073c3b145192ad61c3456b7255048b9d2845919cddcfe9c4c3a148f17a4"
+    },
+    "./sheet.js": {
+      "target": "./dist/js/sheet.js",
+      "sha256": "3908ee55dfc57397a854d998eef004bed9cf9a7a132fe929bb4875dc4c2aff93"
+    },
+    "./floating-panel.js": {
+      "target": "./dist/js/floating-panel.js",
+      "sha256": "47c30fcd5b2883400f20999c200bc3f2c2a6c2d6200a182875a5e198c733b639"
+    },
+    "./image-gallery.js": {
+      "target": "./dist/js/image-gallery.js",
+      "sha256": "f1497a097f7ce8e7ad0a87e6c5942c7a09a823ecbe2b701ad8a1bf59887838fb"
+    },
+    "./image-note.js": {
+      "target": "./dist/js/image-note.js",
+      "sha256": "437f8a23840039e771ab84c41982151d04a3746cec6b8152e0373770bb2fcb01"
+    },
+    "./consent.js": {
+      "target": "./dist/js/consent.js",
+      "sha256": "408be53dfa7339acb0480d4fd408920e04381cb91129ea95ad5721f478f9dbe5"
+    },
+    "./chart.js": {
+      "target": "./dist/js/chart.js",
+      "sha256": "dff2d1d431ef62ab96840ddd8762f105e6ee1d34bb524a654b94f750de4ef504"
+    },
+    "./chart.min.js": {
+      "target": "./dist/js/chart.min.js",
+      "sha256": "8e85e8be8992441b7e2ec71e840bb04156d4f662ef156859086840c11f675f3c"
+    },
+    "./datepicker.js": {
+      "target": "./dist/js/datepicker.js",
+      "sha256": "9a8cad832a3181743a598cc64a2ee2df4be5ae974ad20b7cc68f43d160afb77e"
+    },
+    "./datepicker.min.js": {
+      "target": "./dist/js/datepicker.min.js",
+      "sha256": "c9b3e6248daf2e72d9d94a607bd7bfabea83aab72d5810a7e9c5ec6a1664ea11"
+    },
+    "./state.js": {
+      "target": "./dist/js/state.js",
+      "sha256": "d1aa642cf2b4966fda792f83fdf4915dd8d05f89fff28d8ef00f0c3d635d09f9"
+    },
+    "./release-manifest.json": {
+      "target": "./dist/release-manifest.json",
+      "sha256": "5e85397e6543d377183053142388172add6ba5e1867313244fc98314c4018a09"
+    },
+    "./scss/config": {
+      "target": "./scss/_config.scss",
+      "sha256": "f02861915073d2ef506c5729d6fb3a9e8a7323b65b3e58c4c48d99dc76c4695c"
+    },
+    "./scss/moo-ui": {
+      "target": "./scss/moo-ui.scss",
+      "sha256": "5e0e4e72c8e8159b132cdba69c93773b4f67e71aef18c8e49c01b9b8bd54691e"
+    },
+    "./scss/moo-core": {
+      "target": "./scss/moo-core.scss",
+      "sha256": "31134e4cb945d8402b6c47db20ef223188d50e327e8477c34dffce20f89efe24"
+    },
+    "./scss/components": {
+      "target": "./scss/_components.scss",
+      "sha256": "e8d60f4136e8affcc4acacfa3ed2145aab548327ff974733157e740377114ac4"
+    },
+    "./scss/settings": {
+      "target": "./scss/_settings.scss",
+      "sha256": "5428193651eb5dc39f56d203697ecade5e3761dfa7fdaf92e1c9ab4954086a21"
+    },
+    "./certification.json": {
+      "target": "./certification.json",
+      "sha256": "e56a3352e6c0bf2c323560382e1d8065bc0fcb797f7118bbfae60905151b925c"
+    },
+    "./package.json": {
+      "target": "./package.json",
+      "sha256": "a57c6b7b1730b2690c532e4631945cf460cb1358a29a4ee82d14f3de588ba6b3"
+    }
+  }
+}

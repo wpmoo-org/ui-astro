@@ -9,6 +9,7 @@ import DataTable from "@wpmoo/ui/datatable.js";
 import Datepicker, { MooCalendar, MooDateRangePicker } from "@wpmoo/ui/datepicker.js";
 import FloatingPanel from "@wpmoo/ui/floating-panel.js";
 import ImageGallery from "@wpmoo/ui/image-gallery.js";
+import ImageNote from "@wpmoo/ui/image-note.js";
 import OverlayScrollbar from "@wpmoo/ui/overlay-scrollbar.js";
 import PasswordRequirements from "@wpmoo/ui/password-requirements.js";
 import { initSheets } from "@wpmoo/ui/sheet.js";
@@ -26,6 +27,7 @@ const MooUI = {
   PasswordRequirements,
   FloatingPanel,
   ImageGallery,
+  ImageNote,
   ConsentManager,
   loadChart,
   Combobox,
@@ -45,6 +47,7 @@ export {
   PasswordRequirements,
   FloatingPanel,
   ImageGallery,
+  ImageNote,
   ConsentManager,
   loadChart,
   Combobox,

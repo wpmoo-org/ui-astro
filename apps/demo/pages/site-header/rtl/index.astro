@@ -4,9 +4,7 @@ import SiteHeader from "@wpmoo/astro/blocks/SiteHeader.astro";
 import Button from "@wpmoo/astro/components/Button.astro";
 
 // Core's RTL preview (site/src/pages/blocks/previews/site-header-rtl.html
-// .jinja): the RTL example inside a dir="rtl" wrapper. Core's RTL CSS rules
-// come after @wpmoo/ui 2.3.0, so the drawer side, caret and close button
-// still follow the 2.3.0 styles here; only the markup mirrors Core.
+// .jinja): the RTL example inside a dir="rtl" wrapper.
 const items = [
   { label: "Home", href: "#home", active: true },
   { label: "About", href: "#about", children: [

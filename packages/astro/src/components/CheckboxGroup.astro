@@ -1,0 +1,110 @@
+---
+// Several native checkboxes that answer one question. variant "cards"
+// renders Moo UI's choice cards with a checkbox control, so several cards
+// can be selected. An item `name` replaces the group `name` for forms that
+// submit one field per option. No `required`: HTML required on a checkbox
+// demands that one box, not one of the set.
+interface Item {
+  id: string;
+  label: string;
+  name?: string;
+  value?: string;
+  checked?: boolean;
+  disabled?: boolean;
+  description?: string;
+}
+interface Props {
+  name: string;
+  legend?: string;
+  items: Item[];
+  invalid?: boolean;
+  feedback?: string;
+  bare?: boolean;
+  variant?: "default" | "cards";
+  class?: string;
+  [key: string]: unknown;
+}
+
+const {
+  name,
+  legend = "",
+  items,
+  invalid = false,
+  feedback = "",
+  bare = false,
+  variant = "default",
+  class: className = "",
+  ...rest
+} = Astro.props;
+if (!name?.trim()) throw new Error("Checkbox Group name is required");
+if (!bare && !legend.trim()) throw new Error("Checkbox Group legend is required");
+if (!items?.length) throw new Error("Checkbox Group requires at least one item");
+if (variant !== "default" && variant !== "cards")
+  throw new Error(`Unknown Checkbox Group variant: ${String(variant)}`);
+for (const item of items) {
+  if (!item.id?.trim()) throw new Error("Checkbox Group item id is required");
+  if (!item.label?.trim()) throw new Error("Checkbox Group item label is required");
+}
+const cards = variant === "cards";
+const hasFeedback = invalid && feedback.trim().length > 0;
+const feedbackId = `${name}-feedback`;
+const describedBy = (item: Item) =>
+  [item.description ? `${item.id}-description` : "", hasFeedback ? feedbackId : ""]
+    .filter(Boolean)
+    .join(" ") || undefined;
+const Wrapper = bare ? "div" : "fieldset";
+---
+
+<Wrapper
+  {...rest}
+  class:list={[bare ? "" : "checkbox-group", className]}
+  aria-describedby={!bare && hasFeedback ? feedbackId : undefined}
+>
+  {bare ? null : <legend class="form-label">{legend}</legend>}
+  {items.map((item) => (
+    <div class:list={["form-check", cards ? "form-check-card" : ""]}>
+      <input
+        class:list={["form-check-input", invalid ? "is-invalid" : ""]}
+        type="checkbox"
+        name={item.name || name}
+        id={item.id}
+        value={item.value}
+        checked={item.checked}
+        disabled={item.disabled}
+        aria-invalid={invalid ? "true" : undefined}
+        aria-labelledby={cards ? `${item.id}-label` : undefined}
+        aria-describedby={describedBy(item)}
+      />
+      {cards ? (
+        <label class="form-check-label" for={item.id}>
+          <span class="form-check-card-content">
+            <span class="form-check-card-title" id={`${item.id}-label`}>
+              {item.label}
+            </span>
+            {item.description ? (
+              <span class="form-text" id={`${item.id}-description`}>
+                {item.description}
+              </span>
+            ) : null}
+          </span>
+        </label>
+      ) : (
+        <>
+          <label class="form-check-label" for={item.id}>
+            {item.label}
+          </label>
+          {item.description ? (
+            <div class="form-text" id={`${item.id}-description`}>
+              {item.description}
+            </div>
+          ) : null}
+        </>
+      )}
+    </div>
+  ))}
+  {hasFeedback ? (
+    <div class="invalid-feedback d-block" id={feedbackId}>
+      {feedback}
+    </div>
+  ) : null}
+</Wrapper>

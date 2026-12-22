@@ -20,7 +20,7 @@ import {
   corePackageRoot,
 } from "../scripts/project-paths.mjs";
 
-test("workspace uses the exact published Core 2.3.0 baseline", async () => {
+test("workspace uses the exact published Core 2.5.0 baseline", async () => {
   const packageJson = JSON.parse(
     await readFile(join(SDK_ROOT, "package.json"), "utf8"),
   );
@@ -29,11 +29,11 @@ test("workspace uses the exact published Core 2.3.0 baseline", async () => {
   );
   const artifactRecord = JSON.parse(
     await readFile(
-      join(SDK_ROOT, "contracts/ui-2.3.0-package.json"),
+      join(SDK_ROOT, "contracts/ui-2.5.0-package.json"),
       "utf8",
     ),
   );
-  assert.equal(artifactRecord.version, "2.3.0");
+  assert.equal(artifactRecord.version, "2.5.0");
   assert.doesNotThrow(() => assertReleasePin({ packageJson, packageLock }));
   assert.throws(
     () =>
@@ -47,7 +47,7 @@ test("workspace uses the exact published Core 2.3.0 baseline", async () => {
         },
         packageLock,
       }),
-    /declared.*must be 2.3.0/,
+    /declared.*must be 2.5.0/,
   );
   await assertCoreArtifact({ artifactRecord });
 });
@@ -105,7 +105,7 @@ test("package retains all existing public wrappers plus the shared TOC and the e
   assert.equal(lock.name, "@wpmoo/astro-workspace");
   assert.equal(lock.packages["packages/astro"].name, declared.name);
   assert.equal(surface.package, declared.name);
-  assert.equal(Object.keys(declared.exports).length, 120);
+  assert.equal(Object.keys(declared.exports).length, 123);
   assert.equal(
     declared.exports["./blocks/Carousel.astro"],
     "./src/blocks/carousel/Carousel.astro",
@@ -131,7 +131,7 @@ test("package retains all existing public wrappers plus the shared TOC and the e
     Object.keys(declared.exports).filter((path) =>
       path.startsWith("./components/"),
     ).length,
-    47,
+    49,
   );
   assert.equal(declared.exports["./config"], "./src/config/index.js");
   assert.equal(declared.exports["./seo"], "./src/seo/index.js");
@@ -200,7 +200,7 @@ test("package retains all existing public wrappers plus the shared TOC and the e
 
 const packageJson = {
   dependencies: {
-    "@wpmoo/ui": "2.3.0",
+    "@wpmoo/ui": "2.5.0",
   },
 };
 
@@ -210,10 +210,10 @@ const packageLock = {
     "": { name: "@wpmoo/astro-workspace" },
     "packages/astro": packageJson,
     "node_modules/@wpmoo/ui": {
-      version: "2.3.0",
-      resolved: "https://registry.npmjs.org/@wpmoo/ui/-/ui-2.3.0.tgz",
+      version: "2.5.0",
+      resolved: "https://registry.npmjs.org/@wpmoo/ui/-/ui-2.5.0.tgz",
       integrity:
-        "sha512-Mp1KIXciwvui3I6LZJ9accGQD5f9EFLSYTykA2ZtLT6BKNhWRjGeXitX8NBbFtAww3rifdnlMlFostUVLxm9Xw==",
+        "sha512-c7y/d1hFTvhNqhdgtDDLcbIfCBVeUlBfXi3ZrRJb1FaVZix5yj19Um6HO2pu9BGSJjlqkrrOHnROPwuYOT2B6Q==",
     },
   },
 };
@@ -364,7 +364,7 @@ test("package compatibility rejects a different package name or version", () => 
   assert.doesNotThrow(() =>
     assertPackageCompatibility({
       packageName: "@wpmoo/ui",
-      packageVersion: "2.3.0",
+      packageVersion: "2.5.0",
       packageJson,
     }),
   );
@@ -372,7 +372,7 @@ test("package compatibility rejects a different package name or version", () => 
     () =>
       assertPackageCompatibility({
         packageName: "@other/ui",
-        packageVersion: "2.3.0",
+        packageVersion: "2.5.0",
         packageJson,
       }),
     /package name/,
@@ -426,7 +426,7 @@ test("release checking rejects changed manifest and browser artifacts after lock
       await writeFile(path, `${await readFile(path, "utf8")}\n `);
       const artifactRecord = JSON.parse(
         await readFile(
-          join(SDK_ROOT, "contracts/ui-2.3.0-package.json"),
+          join(SDK_ROOT, "contracts/ui-2.5.0-package.json"),
           "utf8",
         ),
       );
@@ -457,7 +457,7 @@ test("Core resolved by the SDK cannot be shadowed by a different local artifact"
           repoRoot: root,
           artifactRecord: JSON.parse(
             readFileSync(
-              join(SDK_ROOT, "contracts/ui-2.3.0-package.json"),
+              join(SDK_ROOT, "contracts/ui-2.5.0-package.json"),
               "utf8",
             ),
           ),
