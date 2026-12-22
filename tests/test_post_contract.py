@@ -152,7 +152,7 @@ if (JSON.stringify(actual) !== JSON.stringify(''' + json.dumps(expected) + '''))
 ---
 <h1>Post URL contract</h1>
 '''
-                configuration = f'base: "/docs", trailingSlash: "{trailing}", integrations: [moo({{ plugins: [post({{ label: "Aktuelles", basePath: "/aktuelles" }})], site: {{ defaults: {{ lang: "{lang}" }} }} }})]'
+                configuration = f'base: "/docs", trailingSlash: "{trailing}", integrations: [moo({{ plugins: [post({{ label: "Aktuelles", basePath: "/aktuelles" }})], site: {{ defaults: {{ lang: "{lang}", sidebar: {{}} }} }} }})]'
                 result, _ = self.build(source, configuration=configuration,
                                        config_imports='import { post } from "@wpmoo/astro/plugins/post";', files=files)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -165,6 +165,9 @@ if (JSON.stringify(actual) !== JSON.stringify(''' + json.dumps(expected) + '''))
                     self.assertTrue(any(identity_class in attrs.get("class", "").split() for _, attrs in elements))
                     self.assertTrue(any(tag == "html" and attrs.get("lang") == lang for tag, attrs in elements))
                     self.assertIn(f"<title>{title}</title>", single)
+                    # The Sidebar navigation carries the archive label to each Single.
+                    self.assertTrue(any(tag == "a" and attrs.get("data-slot") == "sidebar-menu-button"
+                                        and attrs.get("href", "").rstrip("/") == "/docs/aktuelles" for tag, attrs in elements))
                     self.assertIn("Aktuelles", single)
                 owner = next(attrs for _, attrs in parse(archive) if attrs.get("data-moo-document-owner") == "true")
                 self.assertTrue({"archive", "post"}.issubset(owner["class"].split()))
@@ -291,11 +294,13 @@ const { entry } = Astro.props;
 
     def test_no_output_cannot_skip_post_source_identity_and_future_url_claim_collisions(self):
         files = post_files()
-        files["src/content/post/First.md"] = '---\ntitle: Same URL\nstatus: future\npublished_at: "2099-01-01T12:00:00Z"\n---\nFuture body.\n'
+        # Accent folding, not letter case: First.md would overwrite first.md on a
+        # case-insensitive file system.
+        files["src/content/post/Fírst.md"] = '---\ntitle: Same URL\nstatus: future\npublished_at: "2099-01-01T12:00:00Z"\n---\nFuture body.\n'
         files["src/pages/posts/index.astro"] = "<h1>Host archive</h1>"
         files["src/pages/posts/[...slug].astro"] = '---\nexport function getStaticPaths() { return []; }\n---\n<h1>Unused</h1>'
         result, _ = self.build(None, configuration='integrations: [moo({ plugins: [post({ routes: { archive: "host", single: "host" } })] })]',
                                config_imports='import { post } from "@wpmoo/astro/plugins/post";', files=files)
         self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertRegex(result.stdout + result.stderr, r"First\.md.*first\.md|first\.md.*First\.md")
+        self.assertRegex(result.stdout + result.stderr, r"Fírst\.md.*first\.md|first\.md.*Fírst\.md")
         self.assertIn("/posts/first", result.stdout + result.stderr)
