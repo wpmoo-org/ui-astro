@@ -8,7 +8,7 @@ import test_view_structure as native
 
 FIXTURE = Path(__file__).parent / "fixtures/theme"
 EXPECTED_PAGES = frozenset({
-    "index.html", "about/index.html", "contact/index.html", "guide/setup/index.html",
+    "404.html", "index.html", "about/index.html", "contact/index.html", "guide/setup/index.html",
     "landing/index.html", "posts/index.html", "posts/announcement/index.html", "posts/ueber/index.html",
 })
 
@@ -51,7 +51,8 @@ class ThemeConsumer(unittest.TestCase):
                 self.assertEqual(sum(tag == "h1" for tag, _ in elements.elements), 1)
                 self.assertEqual(sum(tag == "main" for tag, _ in elements.elements), 1)
                 self.assertEqual(sum(attrs.get("data-moo-document-owner") == "true" for _, attrs in elements.elements), 1)
-                self.assertIn("Theme-owned Footer", html)
+                if path != "404.html":  # The SDK owns the default error page and its Footer.
+                    self.assertIn("Theme-owned Footer", html)
         self.assertIn("Authored About body.", result.generated_html["about/index.html"])
         self.assertIn("Theme-selected Loop", result.generated_html["posts/index.html"])
         self.assertIn('href="/posts/ueber"', result.generated_html["posts/index.html"])

@@ -56,7 +56,7 @@ class PostRendering(unittest.TestCase):
         result, _ = self.build(None, configuration=configuration,
                                config_imports='import { post } from "@wpmoo/astro/plugins/post";', files=post_files())
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertEqual(set(result.generated_html), {"news/index.html", "news/first/index.html", "news/second/index.html"})
+        self.assertEqual(set(result.generated_html), {"404.html", "news/index.html", "news/first/index.html", "news/second/index.html"})
         archive = parse(result.generated_html["news/index.html"])
         first = parse(result.generated_html["news/first/index.html"])
         second = parse(result.generated_html["news/second/index.html"])
@@ -116,7 +116,7 @@ if (context.plugins[0].contentTypes[0].collection !== "post" || "sources" in con
         result, _ = self.build(None, configuration='integrations: [moo({ plugins: [post()] })]',
                                config_imports='import { post } from "@wpmoo/astro/plugins/post";', files=files)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertEqual(set(result.generated_html), {"posts/index.html"})
+        self.assertEqual(set(result.generated_html), {"404.html", "posts/index.html"})
         self.assertIn("No posts yet.", result.generated_html["posts/index.html"])
 
     def test_native_post_urls_keep_source_classes_across_language_mount_and_slash_policies(self):
@@ -219,7 +219,7 @@ const entry = { collection: "post" as const, id: "first.md", data: postSchema.pa
         files["src/content/page/contact.md"] = "---\ntitle: Contact\nstatus: publish\nnavOrder: 1\n---\nContact body.\n"
         result, _ = self.build(None, configuration='integrations: [moo()]', files=files)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertEqual(set(result.generated_html), {"index.html", "contact/index.html", "posts/index.html", "posts/first/index.html", "posts/second/index.html"})
+        self.assertEqual(set(result.generated_html), {"404.html", "index.html", "contact/index.html", "posts/index.html", "posts/first/index.html", "posts/second/index.html"})
         for output in ("posts/index.html", "posts/first/index.html", "posts/second/index.html"):
             self.assertEqual(footer_links(parse(result.generated_html[output])), ["/"])
 
@@ -283,7 +283,7 @@ const { entry } = Astro.props;
                                        config_imports='import { post } from "@wpmoo/astro/plugins/post";', files={**files, **supplied})
                 if valid:
                     self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-                    self.assertEqual(set(result.generated_html), {"posts/index.html", "posts/first/index.html", "posts/second/index.html"})
+                    self.assertEqual(set(result.generated_html), {"404.html", "posts/index.html", "posts/first/index.html", "posts/second/index.html"})
                 else:
                     self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
                     self.assertIn(pattern, result.stdout + result.stderr)

@@ -31,7 +31,7 @@ class MixedContentConsumer(unittest.TestCase):
     def test_mixed_md_mdx_share_page_post_contracts(self):
         result, _ = self.build(None, files=mdx_files(), check=True, extra_modules=("@astrojs/mdx",))
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        expected = {"about/index.html", "enhanced/index.html", "landing/index.html",
+        expected = {"404.html", "about/index.html", "enhanced/index.html", "landing/index.html",
                     "posts/index.html", "posts/article/index.html", "posts/enhanced-article/index.html"}
         self.assertEqual(set(result.generated_html), expected)
         for path, html in result.generated_html.items():
