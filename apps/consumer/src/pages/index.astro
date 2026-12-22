@@ -35,6 +35,7 @@ import Breadcrumb from "@wpmoo/astro/components/Breadcrumb.astro";
 import Card from "@wpmoo/astro/components/Card.astro";
 import Chart from "@wpmoo/astro/components/Chart.astro";
 import Checkbox from "@wpmoo/astro/components/Checkbox.astro";
+import CheckboxGroup from "@wpmoo/astro/components/CheckboxGroup.astro";
 import CloseButton from "@wpmoo/astro/components/CloseButton.astro";
 import Collapsible from "@wpmoo/astro/components/Collapsible.astro";
 import Combobox from "@wpmoo/astro/components/Combobox.astro";
@@ -141,6 +142,7 @@ const publicWrappers = [
   Card,
   Chart,
   Checkbox,
+  CheckboxGroup,
   CloseButton,
   Collapsible,
   Combobox,
@@ -343,6 +345,15 @@ void [
             { label: "button-primary" },
           ],
         },
+      ]}
+    />
+    <CheckboxGroup
+      name="consumer-support"
+      legend="Support"
+      variant="cards"
+      items={[
+        { id: "consumer-support-a", name: "support_a", value: "1", label: "Mentoring", description: "Coach a team", checked: true },
+        { id: "consumer-support-b", name: "support_b", value: "1", label: "Jury", checked: true },
       ]}
     />
     <Checkbox
