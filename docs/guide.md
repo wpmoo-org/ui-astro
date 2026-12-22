@@ -767,7 +767,7 @@ npm install @wpmoo/astro astro@7.5.1
 To test a specific build before release, install its exact archive.
 
 ```bash
-npm install /absolute/path/wpmoo-astro-0.3.0.tgz astro@7.5.1
+npm install /absolute/path/wpmoo-astro-0.4.0.tgz astro@7.5.1
 ```
 
 Use a separate application and its own committed lockfile. No demo content,
@@ -2231,14 +2231,14 @@ prepare an external copy with the exact SDK archive.
 ```bash
 node scripts/prepare_astro_starter.mjs \
   --starter /absolute/astro-moo-starter \
-  --sdk /absolute/wpmoo-astro-0.3.0.tgz \
+  --sdk /absolute/wpmoo-astro-0.4.0.tgz \
   --lock /absolute/ui-astro/tests/fixtures/astro-starter/package-lock.json \
   --output /absolute/empty-preview
 ```
 
 Preparation keeps the portable manifest unchanged and binds the archive only
 in `<output>/site`. The copied archive uses the standard name
-`wpmoo-astro-0.3.0.tgz`, preserving its bytes even when the selected input path
+`wpmoo-astro-0.4.0.tgz`, preserving its bytes even when the selected input path
 or basename contains spaces. Its optional external lock seed preserves verified transitive
 versions when an offline cache contains tarballs without package metadata.
 From the prepared site, install using `npm ci --offline --strict-peer-deps
@@ -2265,7 +2265,7 @@ From the SDK repository, certify an independent starter copy with:
 ```bash
 npm run verify:starter -- \
   --starter /absolute/astro-moo-starter \
-  --sdk /absolute/wpmoo-astro-0.3.0.tgz \
+  --sdk /absolute/wpmoo-astro-0.4.0.tgz \
   --cache /absolute/primed-cache \
   --output /absolute/empty-proof \
   --image "sha256:<existing-image-id>"

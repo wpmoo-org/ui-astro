@@ -1,6 +1,6 @@
 # Compatibility and local certification
 
-`@wpmoo/astro` 0.3.0 is licensed under MIT. Its public integration,
+`@wpmoo/astro` 0.4.0 is licensed under MIT. Its public integration,
 component, content and theme contracts use exact dependency pins; dated proof
 records identify which archive/version pairs were validated. A broader Astro
 peer range requires new certification and migration evidence before it is
@@ -57,6 +57,12 @@ non-string template values that stringify to text are now HTML-escaped;
 and https; ClientRouter records scroll positions only when leaving a page,
 which adds to the pending browser check of view transitions. The version is
 0.3.0 because the exact Astro peer changes.
+
+SDK 0.4.0 keeps the Astro 7.5.1 host and moves `@wpmoo/ui` from 2.3.0 to 2.5.0.
+It adds the `CheckboxGroup` and `ImageNote` components, the
+`runtime/image-note.js` facade and the `image-note` slot of `Card`; no public
+export is removed. Choice cards now lead with their control, because Core 2.4.0
+moved it. The version is 0.4.0 because of the new public components.
 
 The static profile uses native Astro collections, prerendered routes and local
 declared sources. Active multilingual routing is an explicit native Astro

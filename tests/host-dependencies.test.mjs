@@ -41,7 +41,7 @@ test("shared checker tools and host MDX never become SDK dependencies", () => {
   // Chart.js is opt-in: the demo renders Charts, so it installs the peer
   // itself; the SDK only declares the optional Core peer range.
   assert.deepEqual(demo.dependencies, {
-    "@wpmoo/astro": "0.3.0",
+    "@wpmoo/astro": "0.4.0",
     astro: "7.5.1",
     "chart.js": "4.6.1",
   });
