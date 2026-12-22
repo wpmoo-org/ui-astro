@@ -12,10 +12,10 @@ advertised.
 | ------------------------ | ----------- | ----------------------------------------------------------------------------- |
 | Astro                    | 7.5.1       | One exact host peer; also the local development dependency                    |
 | Moo UI                   | 2.3.0       | Published registry archive; exact integrity and exported target hashes       |
-| Bootstrap                | 5.3.8       | Exact runtime dependency                                                      |
+| Bootstrap                | 5.3.9       | Exact runtime dependency                                                      |
 | Plugin API               | 1           | Built-in and separately packaged descriptors                                  |
 | Node                     | >=22.23.4   | Declared minimum, as Astro 7.5.1 requires; current validation on 22.23.5      |
-| Astro checker            | 0.9.10      | Consumer verification tooling                                                 |
+| Astro checker            | 0.9.12      | Consumer verification tooling                                                 |
 | TypeScript               | 6.0.3       | Consumer verification tooling                                                 |
 | Official MDX integration | 8.2.0       | Explicit optional host integration, tested with Astro 7.5.1                   |
 
@@ -57,6 +57,11 @@ non-string template values that stringify to text are now HTML-escaped;
 and https; ClientRouter records scroll positions only when leaving a page,
 which adds to the pending browser check of view transitions. The version is
 0.3.0 because the exact Astro peer changes.
+
+The 2026-12-22 dependency update selects Bootstrap 5.3.9, checker 0.9.12 and,
+for the demo and packed consumer, Chart.js 4.6.3. These are patch releases; the
+optional `chart.js >=4.6.1 <5` peer range does not change. TypeScript 6.0.3 is
+kept because checker 0.9.12 accepts only TypeScript 5 and 6.
 
 The static profile uses native Astro collections, prerendered routes and local
 declared sources. Active multilingual routing is an explicit native Astro
@@ -376,7 +381,7 @@ follow. Core 2.1.0 preserves the 29 previous export targets and adds
 `password-requirements.js`. Core 2.0.0 externalized Chart.js as an optional
 peer, and the SDK keeps it opt-in: it declares the same optional
 `chart.js >=4.6.1 <5` peer and installs nothing. A host that renders Chart
-installs `chart.js` itself (the demo and packed consumer pin `4.6.1`). The
+installs `chart.js` itself (the demo and packed consumer pin `4.6.3`). The
 aggregate imports `chart.js/auto` only inside the chunk that `loadChart()`
 fetches, so a host without Chart.js still builds and never requests it; a
 chart-free fixture was rebuilt with Chart.js absent to prove this. The CSS adds
@@ -423,7 +428,7 @@ publication remains a separate decision.
 RC10 replaces the synchronous aggregate `Chart` export with
 `await MooUI.loadChart()` or `await loadChart()`. The dedicated Core Chart
 subpath remains available; repeat loads share its constructor. `initSheets()`
-is explicit and returns a host-owned disposer. Bootstrap remains `5.3.8`.
+is explicit and returns a host-owned disposer. Bootstrap is `5.3.9`.
 The current Astro host is `7.5.1`. A version change alone does not
 certify compatibility or authorize publication.
 

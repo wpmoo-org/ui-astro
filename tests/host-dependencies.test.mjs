@@ -33,7 +33,7 @@ test("the host supplies the exact certified Astro peer and development uses that
 
 test("shared checker tools and host MDX never become SDK dependencies", () => {
   assert.deepEqual(root.devDependencies, {
-    "@astrojs/check": "0.9.10",
+    "@astrojs/check": "0.9.12",
     astro: "7.5.1",
     typescript: "6.0.3",
   });
@@ -43,7 +43,7 @@ test("shared checker tools and host MDX never become SDK dependencies", () => {
   assert.deepEqual(demo.dependencies, {
     "@wpmoo/astro": "0.3.0",
     astro: "7.5.1",
-    "chart.js": "4.6.1",
+    "chart.js": "4.6.3",
   });
   assert.equal(manifest.dependencies["chart.js"], undefined);
   assert.equal(manifest.peerDependencies["chart.js"], ">=4.6.1 <5");
@@ -70,14 +70,14 @@ test("shared checker tools and host MDX never become SDK dependencies", () => {
   }
   assert.deepEqual(manifest.dependencies, {
     "@wpmoo/ui": "2.3.0",
-    bootstrap: "5.3.8",
+    bootstrap: "5.3.9",
   });
 });
 
 test("the independent consumer shares the exact SDK host and checker pins", () => {
   assert.equal(consumer.dependencies.astro, "7.5.1");
   assert.deepEqual(consumer.devDependencies, {
-    "@astrojs/check": "0.9.10",
+    "@astrojs/check": "0.9.12",
     typescript: "6.0.3",
   });
   assert.equal(consumerLock.packages["node_modules/astro"].version, "7.5.1");

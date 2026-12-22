@@ -773,7 +773,7 @@ npm install /absolute/path/wpmoo-astro-0.3.0.tgz astro@7.5.1
 Use a separate application and its own committed lockfile. No demo content,
 host content config, host pages or CMS is installed with the package.
 
-The package pins `@wpmoo/ui` to `2.3.0` and Bootstrap to `5.3.8`. Chart.js is an optional peer: hosts that render `Chart` install `chart.js` (`>=4.6.1 <5`) themselves, and other hosts never load it. The application supplies the certified `astro@7.5.1` peer; the adapter's development checks use that same version. MDX is an explicit host opt-in and is absent from the MD-only consumer. Layout imports the canonical Moo CSS and places the published state script at the document owner and Sidebar wrapper before their visible branches render. Astro owns routes, page content, and host state.
+The package pins `@wpmoo/ui` to `2.3.0` and Bootstrap to `5.3.9`. Chart.js is an optional peer: hosts that render `Chart` install `chart.js` (`>=4.6.1 <5`) themselves, and other hosts never load it. The application supplies the certified `astro@7.5.1` peer; the adapter's development checks use that same version. MDX is an explicit host opt-in and is absent from the MD-only consumer. Layout imports the canonical Moo CSS and places the published state script at the document owner and Sidebar wrapper before their visible branches render. Astro owns routes, page content, and host state.
 
 Core's auto-hiding `OverlayScrollbar` is enabled by default. Set
 `defaults: { overlayScrollbar: false }` in `defineSite` to disable that control.
@@ -793,7 +793,7 @@ control but does not restore the document-native indicator. Scrolling still
 works. Restoring the previous native-indicator opt-out requires a shared Core
 contract decision; no Astro-only workaround is included in this candidate.
 
-Local checks use the approved exact development pins `@astrojs/check@0.9.10` and `typescript@6.0.3`. Run `npm run check` for the real Astro checker and `npm run build` for compilation. Each independent consumer has its own strict TypeScript configuration and checks its public imports before building. The local `@astrojs/mdx@8.2.0` development pin prepares the separate MDX certification; it is not installed by consumers of this package.
+Local checks use the approved exact development pins `@astrojs/check@0.9.12` and `typescript@6.0.3`. Run `npm run check` for the real Astro checker and `npm run build` for compilation. Each independent consumer has its own strict TypeScript configuration and checks its public imports before building. The local `@astrojs/mdx@8.2.0` development pin prepares the separate MDX certification; it is not installed by consumers of this package.
 
 ```astro
 ---

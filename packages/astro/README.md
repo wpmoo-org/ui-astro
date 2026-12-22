@@ -98,6 +98,6 @@ the guide's "Sitemap and robots.txt".
 
 Dependency and icon licenses:
 [@wpmoo/ui](https://github.com/wpmoo-org/ui/blob/v2.3.0/LICENSE),
-[Bootstrap](https://github.com/twbs/bootstrap/blob/v5.3.8/LICENSE),
+[Bootstrap](https://github.com/twbs/bootstrap/blob/v5.3.9/LICENSE),
 [Astro](https://github.com/withastro/astro/blob/astro%407.5.1/LICENSE) and
 [Lucide / Feather](https://github.com/lucide-icons/lucide/blob/main/LICENSE).
