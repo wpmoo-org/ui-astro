@@ -71,10 +71,7 @@ export type UtilityToken =
   | "ms-auto"
   | "me-auto"
   | "mx-auto";
-export type PageTitleUtilityToken = Exclude<
-  UtilityToken,
-  "fw-normal" | "fw-medium" | "fw-bold"
->;
+export type PageTitleUtilityToken = UtilityToken;
 export type DescriptionUtilityToken = Exclude<
   UtilityToken,
   `text-${Color | "body" | "body-tertiary" | "body-emphasis"}`

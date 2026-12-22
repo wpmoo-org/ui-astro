@@ -37,7 +37,7 @@ site.types.post.parts!.content!.utilities = [];
 resolveParts({ content: { utilities: ["private-padding"] } });
 // @ts-expect-error Unsupported date styles cannot enter normalized options.
 resolveParts({ loop: { dateStyle: "custom" } });
-// @ts-expect-error Moo page-title owns its mapped font weight.
+// Page titles accept fw-* utilities over the heading weight token.
 resolveParts({ pageHeader: { titleUtilities: ["fw-normal"] } });
 // @ts-expect-error Moo description variants own their mapped text color.
 resolveParts({ pageHeader: { descriptionUtilities: ["text-primary"] } });
