@@ -1,0 +1,54 @@
+---
+// Astro side of the Moo Core "Image Note" component: a photo credit or other
+// short note behind a small "i" in the image's corner. The markup mirrors
+// Core's src/components/image_note.html.jinja; the styles come from Core's
+// stylesheet and Escape, outside dismissal and viewport placement from its
+// public @wpmoo/ui/image-note.js module. Place it in a .position-relative box
+// around the image, beside any link and never inside one. The default slot
+// replaces `text` for a note with markup, such as a license link.
+interface Props {
+  text?: string;
+  /** Names the control for assistive technology, in the page's language. */
+  label?: string;
+  /** Bottom corner of the image; "end" is the right one in left-to-right text. */
+  placement?: "start" | "end";
+  id?: string;
+  class?: string;
+}
+
+const {
+  text = "",
+  label = "Image note",
+  placement = "start",
+  id,
+  class: className = "",
+} = Astro.props;
+if (!Astro.slots.has("default") && !text.trim()) throw new Error("Image Note text is required");
+if (!label.trim()) throw new Error("Image Note label is required");
+if (placement !== "start" && placement !== "end")
+  throw new Error(`Unknown Image Note placement: ${String(placement)}`);
+---
+
+<details class:list={["image-note", placement === "end" && "image-note-end", className]} id={id} data-image-note>
+  <summary class="image-note-trigger">
+    <svg class="image-note-sign" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle class="image-note-disc" cx="8" cy="8" r="8"></circle><circle cx="8" cy="4.5" r="1.15"></circle><rect x="7.1" y="6.75" width="1.8" height="5.5" rx=".9"></rect></svg>
+    <span class="visually-hidden">{label}</span>
+  </summary>
+  <div class="image-note-slip"><slot>{text}</slot></div>
+</details>
+
+<script>
+  import { initImageNotes } from "../runtime/image-note.js";
+  // Bind on the first load and after each view transition; release the
+  // previous page's instances before Astro swaps it out.
+  let release: (() => void) | null = null;
+  const start = () => {
+    if (!release) release = initImageNotes();
+  };
+  start();
+  document.addEventListener("astro:page-load", start);
+  document.addEventListener("astro:before-swap", () => {
+    release?.();
+    release = null;
+  });
+</script>
