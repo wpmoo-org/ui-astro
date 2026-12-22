@@ -11,7 +11,7 @@ advertised.
 | Dependency or contract   | Version     | Ownership                                                                     |
 | ------------------------ | ----------- | ----------------------------------------------------------------------------- |
 | Astro                    | 7.5.1       | One exact host peer; also the local development dependency                    |
-| Moo UI                   | 2.3.0       | Published registry archive; exact integrity and exported target hashes       |
+| Moo UI                   | 2.5.0       | Published registry archive; exact integrity and exported target hashes       |
 | Bootstrap                | 5.3.8       | Exact runtime dependency                                                      |
 | Plugin API               | 1           | Built-in and separately packaged descriptors                                  |
 | Node                     | >=22.23.4   | Declared minimum, as Astro 7.5.1 requires; current validation on 22.23.5      |
@@ -340,13 +340,26 @@ no replacement loader, private store mutation or request retry is introduced.
 
 ## Release intake and upgrade procedure
 
-The current baseline is published Core `2.3.0`, adopted on 2026-11-11.
+The current baseline is published Core `2.5.0`, adopted on 2026-12-22.
 Its registry integrity and all public exported target hashes are recorded in
-`contracts/ui-2.3.0-package.json`. Active SDK and consumer locks use this exact
+`contracts/ui-2.5.0-package.json`. Active SDK and consumer locks use this exact
 archive. `npm audit signatures` verified its registry signature and SLSA
 provenance attestation, built by `.github/workflows/npm-publish.yml` from the
-release tag `v2.3.0` at `9e5d9619cbf8dd72f28b808ce260c36b0d8d361d`; the archive
-SHA-256 is `b3b078f866f61b15575e676bae0a6a689501166a5c013191dcebd51727b9b948`.
+release tag `v2.5.0` at `40666a54ad6478e349745245faacc8204c02076b`; the archive
+SHA-256 is `8be84b9a542ca883663f7bd9b03f9e8cc0ee8114a580efdcf525f907ec87e5e3`.
+Core 2.4.0 was not adopted on its own; this intake covers both releases.
+
+Core 2.5.0 preserves the 32 previous export targets and adds `image-note.js`
+(ImageNote, initImageNotes), also exported from the aggregate runtime. The new
+`ImageNote` component and the `image-note` slot of `Card` use its styles and
+module. From Core 2.4.0 the stylesheet brings the site header rules, including
+right-to-left drawers, dropdown carets and close buttons, choice cards that
+lead with their control, and the `.checkbox-group` legend reset. The Consent
+module also removes `__Secure-` and `__Host-` cookies on withdrawal, and Chart
+copies only plain JSON-shaped options.
+
+The earlier `2.3.0` record keeps its original bytes; the `2.3.0` intake notes
+follow.
 
 Core 2.3.0 preserves the 31 previous export targets and adds `consent.js`
 (ConsentManager, initConsent, consentRevision), also exported from the
@@ -531,7 +544,7 @@ GitHub Actions run records its exact package integrity and test results.
 
 ## Shared Table of Contents
 
-The SDK consumes published `@wpmoo/ui@2.3.0` with exact registry integrity and
+The SDK consumes published `@wpmoo/ui@2.5.0` with exact registry integrity and
 exported target hashes. Stable release validation rejects local development
 pins, file dependencies and changed Core bytes. The earlier private intake is
 retained in `contracts/ui-1.1.0-dev.1-package.json` as historical provenance.

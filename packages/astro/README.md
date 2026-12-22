@@ -73,9 +73,6 @@ Known differences from Core:
   names throw Core's `Unknown Lucide icon` error.
 - `logo: {}` throws "logo requires src". Core treats an empty logo as no
   logo.
-- RTL is mirrored in the markup but not yet styled. Core's RTL styles
-  (drawer side, dropdown caret, close button, brand margin) need a
-  `@wpmoo/ui` package newer than 2.3.0.
 
 ## Sitemap and robots.txt
 
@@ -97,7 +94,7 @@ the guide's "Sitemap and robots.txt".
 [MIT](LICENSE). Themes and extensions can use their own licenses.
 
 Dependency and icon licenses:
-[@wpmoo/ui](https://github.com/wpmoo-org/ui/blob/v2.3.0/LICENSE),
+[@wpmoo/ui](https://github.com/wpmoo-org/ui/blob/v2.5.0/LICENSE),
 [Bootstrap](https://github.com/twbs/bootstrap/blob/v5.3.8/LICENSE),
 [Astro](https://github.com/withastro/astro/blob/astro%407.5.1/LICENSE) and
 [Lucide / Feather](https://github.com/lucide-icons/lucide/blob/main/LICENSE).

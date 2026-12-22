@@ -38,6 +38,18 @@ test("text and label are required", async () => {
   await assert.rejects(() => render({ text: "Photo", label: " " }), /label is required/u);
 });
 
+test("a card holds a note inside its image frame", async () => {
+  const card = async (slots) =>
+    clean(await renderer.render("components/Card.astro", {
+      props: { title: "Card", image: { src: "/photo.jpg", alt: "Hills" } }, slots,
+    }));
+  assert.match(
+    await card({ default: "Body", "image-note": "<details data-image-note></details>" }),
+    /<div class="card-image"> ?<img[^>]*> ?<details data-image-note><\/details> ?<\/div>/u,
+  );
+  assert.match(await card({ default: "Body" }), /<div class="card-image"> ?<img[^>]*> ?<\/div>/u);
+});
+
 test("the behavior comes from Core's public module", async () => {
   const source = (path) => readFile(new URL(`../packages/astro/src/${path}`, import.meta.url), "utf8");
   assert.equal(

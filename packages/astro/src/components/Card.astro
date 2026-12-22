@@ -35,6 +35,7 @@ const classes = ["card", size === "sm" ? "card--sm" : "", className]
     image ? (
       <div class="card-image">
         <img class="card-img-top" src={image.src} alt={image.alt} />
+        {Astro.slots.has("image-note") ? <slot name="image-note" /> : null}
       </div>
     ) : null
   }

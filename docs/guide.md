@@ -24,7 +24,7 @@ For a short overview, see the [README](../README.md).
 - [Direct Moo Astro Starter](#direct-moo-astro-starter)
 - [Theme and plugin upgrades](#upgrade-a-theme-or-plugin)
 
-`@wpmoo/astro` composes Astro pages from the published `@wpmoo/ui@2.3.0` CSS, state script, and ESM components. Its package has 47 public component wrappers, a primitive Layout and a complete SiteLayout, four shared includes, three generic views, pure configuration and plugin-descriptor entrypoints, Page/Post descriptors, schemas, native queries and specialized views, and four CSS/runtime entrypoints (styles, Bootstrap, Moo UI and consent). The demonstration routes stay in this repository and are not packed.
+`@wpmoo/astro` composes Astro pages from the published `@wpmoo/ui@2.5.0` CSS, state script, and ESM components. Its package has 49 public component wrappers, a primitive Layout and a complete SiteLayout, four shared includes, three generic views, pure configuration and plugin-descriptor entrypoints, Page/Post descriptors, schemas, native queries and specialized views, and four CSS/runtime entrypoints (styles, Bootstrap, Moo UI and consent). The demonstration routes stay in this repository and are not packed.
 
 `@wpmoo/astro` is licensed under the [MIT license](../packages/astro/LICENSE). It is the reusable foundation for independently licensed themes and extensions. The release workflow publishes the SDK from `packages/astro`. Third-party dependencies, including `@wpmoo/ui`, retain their own licenses.
 
@@ -773,7 +773,7 @@ npm install /absolute/path/wpmoo-astro-0.3.0.tgz astro@7.5.1
 Use a separate application and its own committed lockfile. No demo content,
 host content config, host pages or CMS is installed with the package.
 
-The package pins `@wpmoo/ui` to `2.3.0` and Bootstrap to `5.3.8`. Chart.js is an optional peer: hosts that render `Chart` install `chart.js` (`>=4.6.1 <5`) themselves, and other hosts never load it. The application supplies the certified `astro@7.5.1` peer; the adapter's development checks use that same version. MDX is an explicit host opt-in and is absent from the MD-only consumer. Layout imports the canonical Moo CSS and places the published state script at the document owner and Sidebar wrapper before their visible branches render. Astro owns routes, page content, and host state.
+The package pins `@wpmoo/ui` to `2.5.0` and Bootstrap to `5.3.8`. Chart.js is an optional peer: hosts that render `Chart` install `chart.js` (`>=4.6.1 <5`) themselves, and other hosts never load it. The application supplies the certified `astro@7.5.1` peer; the adapter's development checks use that same version. MDX is an explicit host opt-in and is absent from the MD-only consumer. Layout imports the canonical Moo CSS and places the published state script at the document owner and Sidebar wrapper before their visible branches render. Astro owns routes, page content, and host state.
 
 Core's auto-hiding `OverlayScrollbar` is enabled by default. Set
 `defaults: { overlayScrollbar: false }` in `defineSite` to disable that control.
@@ -887,9 +887,7 @@ checkboxes for one question that accepts several answers. With
 and optional `.form-text` description) whose leading control is a checkbox,
 so several cards can be selected. An item `name` replaces the group `name` for
 forms that submit one field per option; there is no `required` prop, because
-HTML `required` on a checkbox demands that one box. Published Core 2.3.0
-places the card control at the end and has no `.checkbox-group` legend reset;
-the next Core release leads the card with the control and resets the legend.
+HTML `required` on a checkbox demands that one box.
 
 ```astro
 ---
@@ -904,6 +902,33 @@ import CheckboxGroup from "@wpmoo/astro/components/CheckboxGroup.astro";
     { id: "support_b", name: "support_b", value: "1", label: "Jury", description: "Review projects at the final." },
   ]}
 />
+```
+
+`ImageNote.astro` puts a photo credit or another short note behind a small "i"
+in an image's corner. It renders a closed native `<details>`: hovering,
+clicking, tapping or Enter opens the slip, and focus alone does not. Escape and
+a tap outside close it, and Core's module keeps the slip inside the viewport.
+`label` names the control in the page's language. `placement="end"` moves the
+sign from the start corner to the end corner, the right one in left-to-right
+text. The default slot replaces `text` for a note with markup, such as a
+license link. Place the note in a `.position-relative` box around the image,
+beside any link and never inside one, and do not clip that box. A `Card` with
+an `image` takes the note in its `image-note` slot.
+
+```astro
+---
+import Card from "@wpmoo/astro/components/Card.astro";
+import ImageNote from "@wpmoo/astro/components/ImageNote.astro";
+---
+<div class="position-relative">
+  <img class="img-fluid" src="/hills.jpg" alt="Green hills" />
+  <ImageNote label="Image credit" text="Photo: Example Archive" placement="end" />
+</div>
+
+<Card title="Hills" image={{ src: "/hills.jpg", alt: "Green hills" }}>
+  <ImageNote slot="image-note" label="Image credit" text="Photo: Example Archive" />
+  <a class="stretched-link" href="/hills/">Read more</a>
+</Card>
 ```
 
 `DataTable.astro` composes `Empty.astro` for its empty-result surface. DataTable
@@ -940,9 +965,9 @@ import "@wpmoo/astro/styles.css";
 </script>
 ```
 
-Each Core component module has its own facade: `runtime/chart.js`, `combobox.js`, `context-menu.js`, `datatable.js`, `datepicker.js`, `floating-panel.js`, `image-gallery.js`, `overlay-scrollbar.js`, `password-requirements.js`, `sheet.js` (`initSheets`), `sidebar.js`, `slider.js` and `toc.js`. Import the ones a page uses, so it loads only those components. Layout loads only its Sidebar, Table of Contents and Overlay Scrollbar modules. The aggregate `runtime/moo-ui.js` is built from the same component modules, so its constructors find Layout's instances; import it only on pages that need most components.
+Each Core component module has its own facade: `runtime/chart.js`, `combobox.js`, `context-menu.js`, `datatable.js`, `datepicker.js`, `floating-panel.js`, `image-gallery.js`, `image-note.js`, `overlay-scrollbar.js`, `password-requirements.js`, `sheet.js` (`initSheets`), `sidebar.js`, `slider.js` and `toc.js`. Import the ones a page uses, so it loads only those components. Layout loads only its Sidebar, Table of Contents and Overlay Scrollbar modules. The aggregate `runtime/moo-ui.js` is built from the same component modules, so its constructors find Layout's instances; import it only on pages that need most components.
 
-The Bootstrap facade exposes the installed Bootstrap ESM namespace to the published Moo Sidebar runtime. The Moo facade offers the published Core aggregate's exports, built from Core's component modules; its optional components are initialized on caller-owned roots. Its declaration covers the shared `getInstance`, `getOrCreateInstance`, construction and disposal lifecycle of the 14 aggregate constructors and the asynchronously loaded Chart constructor. RC10 exposes `loadChart()` (also `MooUI.loadChart()`), with no synchronous aggregate `Chart` export. Repeated loads share the dedicated Chart module's constructor; Chart dependencies load only when requested.
+The Bootstrap facade exposes the installed Bootstrap ESM namespace to the published Moo Sidebar runtime. The Moo facade offers the published Core aggregate's exports, built from Core's component modules; its optional components are initialized on caller-owned roots. Its declaration covers the shared `getInstance`, `getOrCreateInstance`, construction and disposal lifecycle of the 15 aggregate constructors and the asynchronously loaded Chart constructor. RC10 exposes `loadChart()` (also `MooUI.loadChart()`), with no synchronous aggregate `Chart` export. Repeated loads share the dedicated Chart module's constructor; Chart dependencies load only when requested.
 
 RC10 also exposes `initSheets(root)` through this facade. Call it after the Bootstrap facade is loaded to enable the published Sheet autofocus and open-on-load behavior on that Document or Element. It returns a disposer; the host owns when to initialize and dispose it. Layout does not initialize optional Sheets automatically.
 
@@ -2032,7 +2057,7 @@ a second router or translation database. The existing ten-profile matrix
 includes theme and MDX hosts; CMS interoperability, broader host versions and
 the final release decision remain separate gates.
 
-Published Moo UI (2.3.0 at the current pin) still writes English labels from its DataTable runtime (for example the live result summary and generated page controls) and DatePicker calendar runtime (navigation ARIA labels and preset names), even when a page language or date locale is supplied. Astro does not replace those scripts. A published Moo label configuration contract is needed before these interactive components can be certified for multilingual themes.
+Published Moo UI (2.5.0 at the current pin) still writes English labels from its DataTable runtime (for example the live result summary and generated page controls) and DatePicker calendar runtime (navigation ARIA labels and preset names), even when a page language or date locale is supplied. Astro does not replace those scripts. A published Moo label configuration contract is needed before these interactive components can be certified for multilingual themes.
 
 ## Develop and verify
 
@@ -2189,7 +2214,7 @@ the primary built page in Chromium without a server. See
 [COMPATIBILITY.md](../packages/astro/COMPATIBILITY.md) for verified runtime scope and remaining
 release gates.
 
-The exact public exports and packed files are recorded in `packages/astro/contracts/astro-public-surface.json`. The published Core export targets and hashes are recorded in `packages/astro/contracts/ui-2.3.0-package.json`. The release gate checks the registry lock, installed Core bytes, archive closure, and public export map without reading the sibling HTML checkout or using the network.
+The exact public exports and packed files are recorded in `packages/astro/contracts/astro-public-surface.json`. The published Core export targets and hashes are recorded in `packages/astro/contracts/ui-2.5.0-package.json`. The release gate checks the registry lock, installed Core bytes, archive closure, and public export map without reading the sibling HTML checkout or using the network.
 
 ## Direct Moo Astro Starter
 

@@ -47,6 +47,7 @@ import DropdownMenu from "@wpmoo/astro/components/DropdownMenu.astro";
 import Empty from "@wpmoo/astro/components/Empty.astro";
 import Field from "@wpmoo/astro/components/Field.astro";
 import Form from "@wpmoo/astro/components/Form.astro";
+import ImageNote from "@wpmoo/astro/components/ImageNote.astro";
 import Input from "@wpmoo/astro/components/Input.astro";
 import InputGroup from "@wpmoo/astro/components/InputGroup.astro";
 import Kbd from "@wpmoo/astro/components/Kbd.astro";
@@ -154,6 +155,7 @@ const publicWrappers = [
   Empty,
   Field,
   Form,
+  ImageNote,
   Input,
   InputGroup,
   Kbd,
@@ -356,6 +358,10 @@ void [
         { id: "consumer-support-b", name: "support_b", value: "1", label: "Jury", checked: true },
       ]}
     />
+    <div class="position-relative">
+      <img src="data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=" width="64" height="64" alt="" />
+      <ImageNote id="consumer-image-note" placement="end" label="Image credit" text="Photo: Example Archive" />
+    </div>
     <Checkbox
       id="consumer-checkbox"
       labelWrapper
@@ -416,6 +422,7 @@ void [
   import Datepicker, { MooCalendar, MooDateRangePicker } from "@wpmoo/astro/runtime/datepicker.js";
   import FloatingPanel from "@wpmoo/astro/runtime/floating-panel.js";
   import ImageGallery, { initImageGalleries } from "@wpmoo/astro/runtime/image-gallery.js";
+  import ImageNote, { initImageNotes } from "@wpmoo/astro/runtime/image-note.js";
   import OverlayScrollbar from "@wpmoo/astro/runtime/overlay-scrollbar.js";
   import PasswordRequirements from "@wpmoo/astro/runtime/password-requirements.js";
   import { initSheets } from "@wpmoo/astro/runtime/sheet.js";
@@ -425,7 +432,7 @@ void [
   void initConsent;
   void MooUI.Sidebar;
   void [ContextMenu, DataTable, Datepicker, MooCalendar, MooDateRangePicker, FloatingPanel];
-  void [ImageGallery, initImageGalleries, OverlayScrollbar, PasswordRequirements, Sidebar, Slider, TableOfContents];
+  void [ImageGallery, initImageGalleries, ImageNote, initImageNotes, OverlayScrollbar, PasswordRequirements, Sidebar, Slider, TableOfContents];
   const disposeSheets = initSheets(document);
   window.addEventListener("pagehide", disposeSheets, { once: true });
   async function initializeCharts() {
