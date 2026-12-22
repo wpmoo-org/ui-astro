@@ -91,8 +91,7 @@ class ThemeConsumer(unittest.TestCase):
         self.assertIn('href="/posts/ueber"', result.generated_html["posts/index.html"])
         self.assertIn("Theme-owned Footer", result.generated_html["posts/ueber/index.html"])
 
-    def test_fixture_output_contract_rejects_a_published_page_dropped_by_the_host(self):
-        # Native i18n is disabled here; the fixture ledger owns this completeness check.
+    def test_build_rejects_a_published_page_dropped_by_the_host(self):
         files = theme_files()
         route = "src/pages/[...slug].astro"
         self.assertEqual(files[route].count('path.props.entry.id !== "about.md"'), 1)
@@ -102,9 +101,8 @@ class ThemeConsumer(unittest.TestCase):
             1,
         )
         result, _ = self.build(None, files=files)
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        with self.assertRaisesRegex(ValueError, "missing canonical pages: guide/setup/index.html"):
-            require_theme_outputs(result.generated_html)
+        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("page/guide/setup.md has no emitted route at /guide/setup", result.stdout + result.stderr)
         self.assertNotIn("guide/setup/index.html", result.generated_html)
         self.assertIn("contact/index.html", result.generated_html)
 

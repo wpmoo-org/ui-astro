@@ -130,8 +130,8 @@ class MixedContentConsumer(unittest.TestCase):
         files["src/content/page/about.mdx"] = files["src/content/page/about.mdx"].replace("slug: enhanced\n", "slug: landing\n")
         result, _ = self.build(None, files=files, extra_modules=("@astrojs/mdx",))
         self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("PrerenderRouteConflict", result.stdout + result.stderr)
-        self.assertIn("/landing", result.stdout + result.stderr)
+        self.assertIn("page/about.mdx (locale en) at /landing has an owner conflict", result.stdout + result.stderr)
+        self.assertIn("src/pages/landing.astro", result.stdout + result.stderr)
 
     def test_missing_official_mdx_integration_fails_required_source_preservation(self):
         files = mdx_files()
