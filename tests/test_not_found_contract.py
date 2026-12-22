@@ -24,7 +24,7 @@ class NotFoundContracts(unittest.TestCase):
     def tearDownClass(cls):
         native.PublicComponentRendering.tearDownClass.__func__(cls)
 
-    def assert_error(self, html, locale, title, href, content_class="py-2"):
+    def assert_error(self, html, locale, title, href, content_class="py-2", scripts=2):
         parser = native.Markup()
         parser.feed(html)
         elements = parser.elements
@@ -32,7 +32,10 @@ class NotFoundContracts(unittest.TestCase):
             self.assertEqual(sum(name == tag for name, _ in elements), 1, tag)
         self.assertIn(("html", {"lang": locale, "dir": "ltr"}), elements)
         self.assertEqual(len(native.with_attribute(elements, "data-moo-document-owner", "true")), 1)
-        self.assertEqual(sum(tag == "script" and bool(attrs.get("src")) for tag, attrs in elements), 1)
+        # The default error composes SiteLayout, which adds its own module to the Layout one.
+        sources = [attrs["src"] for tag, attrs in elements if tag == "script" and attrs.get("src")]
+        self.assertEqual(len(sources), scripts)
+        self.assertEqual(len(set(sources)), scripts)
         rails = [attrs for _, attrs in elements if "data-page-container" in attrs]
         self.assertEqual(len(rails), 1)
         self.assertEqual(rails[0]["class"].split(), ["container-xl"] + ([content_class] if content_class else []))
@@ -61,7 +64,7 @@ class NotFoundContracts(unittest.TestCase):
         result, _ = self.build(None, files=files("not-found-host"), check=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         html = result.generated_html["de/404/index.html"]
-        self.assert_error(html, "de", "&lt;script&gt;", "/site/de/", "")
+        self.assert_error(html, "de", "&lt;script&gt;", "/site/de/", "", scripts=1)
         self.assertIn("data-host-error-title", html)
         self.assertIn("data-host-error-action", html)
         self.assertIn("Zurück", html)

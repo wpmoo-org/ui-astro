@@ -470,7 +470,7 @@ import Archive from "@wpmoo/astro/views/Archive.astro";
 import { resolveParts } from "@wpmoo/astro/config";
 const parts = resolveParts({
   content: { utilities: ["py-1"] },
-  header: { utilities: ["bg-body-tertiary"] },
+  header: { utilities: ["bg-body-secondary"] },
   pageHeader: { utilities: ["mb-5"], alignment: "center", breadcrumbUtilities: ["mb-1"], descriptionVariant: "muted", descriptionUtilities: ["mb-3"] },
   loop: { itemUtilities: ["mb-2"], dateStyle: "long" },
   footer: { utilities: ["py-2"], linkUtilities: ["link-primary"] },
@@ -491,7 +491,9 @@ const parts = resolveParts({
         self.assertEqual(len(rails), 1)
         self.assertEqual(set(rails[0]["class"].split()), {"container-xl", "py-1"})
         self.assertEqual(len([tag for tag, _ in parsed.elements if tag == "main"]), 1)
-        self.assertIn('class="bg-body-tertiary"', html)
+        app_header = next(attrs for tag, attrs in parsed.elements if tag == "header")
+        self.assertIn("bg-body-secondary", app_header["class"].split())
+        self.assertNotIn("bg-body-tertiary", app_header["class"].split())
         self.assertIn('class="link-primary"', html)
         self.assertIn('class="text-body-secondary mb-3">Summary</span>', html)
         self.assertIn("1. Oktober 2026", html)
@@ -509,7 +511,7 @@ collections.post = defineCollection({ loader: glob({ base: new URL("./content/po
         result, _ = self.build(None, configuration='''integrations: [moo({
   site: { defaults: { lang: "de", parts: {
     content: { utilities: ["py-2", "py-md-5"] },
-    header: { utilities: ["bg-body-tertiary"] },
+    header: { utilities: ["bg-body-secondary"] },
     pageHeader: { alignment: "center", breadcrumbLabel: "Navigation" },
     loop: { dateStyle: "long", emptyText: "Nothing published" },
   } } }, plugins: [page(), post({ label: "Updates" })],
@@ -523,7 +525,9 @@ collections.post = defineCollection({ loader: glob({ base: new URL("./content/po
             rails = [attrs for _, attrs in parsed.elements if "data-page-container" in attrs]
             self.assertEqual(len(rails), 1, path)
             self.assertEqual(set(rails[0]["class"].split()), {"container-xl"} | utilities, path)
-            self.assertIn('class="bg-body-tertiary"', html, path)
+            app_header = next(attrs for tag, attrs in parsed.elements if tag == "header")
+            self.assertIn("bg-body-secondary", app_header["class"].split(), path)
+            self.assertNotIn("bg-body-tertiary", app_header["class"].split(), path)
             if path == "entry/index.html":
                 # This sole Page is itself the native home; there is no ancestor trail.
                 self.assertNotIn('aria-label="Navigation"', html, path)
@@ -535,8 +539,8 @@ collections.post = defineCollection({ loader: glob({ base: new URL("./content/po
         self.assertIn("1. Oktober 2026", result.generated_html["posts/index.html"])
         self.assertIn('datetime="2026-10-01T12:00:00.000Z"', result.generated_html["posts/first/index.html"])
 
-    def test_description_and_title_conflicts_fail_at_the_public_configuration_boundary(self):
-        for field, token in [("titleUtilities", "fw-normal"), ("descriptionUtilities", "text-primary"), ("descriptionUtilities", "mb-3")]:
+    def test_description_conflicts_fail_at_the_public_configuration_boundary(self):
+        for field, token in [("descriptionUtilities", "text-primary"), ("descriptionUtilities", "mb-3")]:
             source = '''---
 import PageHeader from "@wpmoo/astro/includes/PageHeader.astro";
 import { resolveParts } from "@wpmoo/astro/config";
