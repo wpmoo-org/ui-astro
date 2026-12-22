@@ -57,3 +57,18 @@ test("missing fields and unknown variants are rejected", async () => {
   ])
     await assert.rejects(() => render(props), message);
 });
+
+test("both groups keep an empty value and omit a missing one, as Core does", async () => {
+  // A checked box without a value attribute submits "on".
+  const props = { name: "g", legend: "Group", items: [
+    { id: "empty", value: "", label: "None" }, { id: "missing", label: "Default" },
+  ] };
+  for (const component of ["CheckboxGroup", "RadioGroup"]) {
+    for (const variant of ["default", "cards"]) {
+      const html = clean(await renderer.render(`components/${component}.astro`, { props: { ...props, variant } }));
+      const input = (id) => html.match(new RegExp(`<input[^>]* id="${id}"[^>]*>`, "u"))[0];
+      assert.match(input("empty"), / value(?:=""|[ >])/u, `${component} ${variant}`);
+      assert.doesNotMatch(input("missing"), / value/u, `${component} ${variant}`);
+    }
+  }
+});
